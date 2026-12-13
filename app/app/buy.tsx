@@ -15,6 +15,7 @@ import { clampCap, guardrails, preQuoteBlocks } from '@/src/buy/guardrails'
 import { InputToken, useSettings, useTrades } from '@/src/store/storage'
 import { Attribution, Body, Button, Card, ErrorText, Label, Num, Pill, Title, VerdictChip } from '@/src/ui/components'
 import { useTheme } from '@/src/ui/theme'
+import { walletError } from '@/src/wallet/errors'
 import { GUARDRAILS } from '@/src/verdict/thresholds'
 import { computeVerdict, formatUsd, shortMint } from '@/src/verdict/verdict'
 
@@ -26,13 +27,6 @@ type Phase =
   | { kind: 'confirming'; signature: string }
   | { kind: 'done'; signature: string; status: 'confirmed' | 'failed' | 'unconfirmed'; balance: string | null; error?: string }
   | { kind: 'error'; message: string }
-
-function walletError(e: unknown): string {
-  const code = (e as { code?: string })?.code
-  if (code === 'request-declined' || code === 'authorization-declined' || code === 'cancelled') return 'You declined in the wallet. Nothing was sent.'
-  if (code === 'no-wallet-found') return 'No Mobile Wallet Adapter wallet found on this device.'
-  return e instanceof Error ? e.message : 'The wallet returned an error.'
-}
 
 export default function Buy() {
   const params = useLocalSearchParams<{ mint: string; usd?: string; input?: InputToken }>()

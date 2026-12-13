@@ -9,6 +9,7 @@ import { useSettings } from '@/src/store/storage'
 import { Body, Button, Card, ErrorText, Label, Title } from '@/src/ui/components'
 import { useTheme } from '@/src/ui/theme'
 import { useSignIn, useWalletProfile } from '@/src/wallet/session'
+import { walletError } from '@/src/wallet/errors'
 import { SeekerBadge, walletLabel } from '@/src/seeker/badge'
 
 // A 6-second loop: a finger swipes in from the right edge and the panel slides out.
@@ -90,7 +91,7 @@ export default function Onboarding() {
                   await signIn()
                   await settings.set((s) => ({ ...s, signedIn: true }))
                 } catch (e) {
-                  setError(e instanceof Error ? e.message : 'Sign-in failed.')
+                  setError(walletError(e))
                 } finally {
                   setBusy(false)
                 }

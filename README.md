@@ -67,7 +67,7 @@ Precedence is Copycat, Real, Risky, Unknown. For a Real token, mint and freeze a
 
 ## How Solana Mobile is used
 
-- **Mobile Wallet Adapter via Seeker Connect** (`@solana-mobile/seeker-connect-react-native`, from the official `expo-kit-minimal` template). It connects to the Seeker's own wallet, or any MWA wallet such as Fake Wallet, Phantom or Solflare.
+- **Mobile Wallet Adapter.** On a Seeker, through Seeker Connect (`@solana-mobile/seeker-connect-react-native`, from the official `expo-kit-minimal` template) to the Seeker's own wallet. On any other Android phone, Seeker Connect reports no certified wallet and Peek uses the standard MWA protocol (`@solana-mobile/mobile-wallet-adapter-protocol`) to reach Phantom, Solflare, Fake Wallet or any MWA wallet (`components/seeker-wallet-provider.tsx`, `src/wallet/mwa.ts`).
   - `authorize`: connect, in onboarding and before buying.
   - `signMessages`: "Sign in to Peek". Peek verifies the Ed25519 signature on the device before marking the wallet signed in ([`app/src/wallet/session.ts`](app/src/wallet/session.ts)).
   - `signAndSendTransactions`: every buy. Peek passes the transaction bytes to the wallet unchanged, and the wallet signs **and sends** it ([`components/seeker-wallet-provider.tsx`](app/components/seeker-wallet-provider.tsx), `signAndSendRaw`).
