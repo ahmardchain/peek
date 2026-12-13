@@ -251,7 +251,8 @@ class EdgePanelView(
         val spark = m.optJSONArray("spark")
         if (spark != null && spark.length() >= 2) {
           val values = (0 until spark.length()).map { spark.getDouble(it) }
-          val up = values.last() >= values.first()
+          // Colour by today's change, like the number next to it; the line's own ends can disagree when CoinGecko returns fewer hours.
+          val up = (usd ?: (values.last() - values.first())) >= 0
           line.addView(SparklineView(context, values, if (up) VERDICT_REAL else VERDICT_COPYCAT), LinearLayout.LayoutParams(dp(64), dp(22)).apply { marginEnd = dp(8) })
         }
         line.addView(num(usd?.let { fmtSignedMoney(it) } ?: "—", signColor(usd)).apply { textSize = 14f; minWidth = dp(64); gravity = Gravity.END })
