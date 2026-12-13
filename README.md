@@ -154,7 +154,7 @@ cp .env.example .env    # EXPO_PUBLIC_PEEK_API_URL=http://10.0.2.2:3000 for an e
 npx expo run:android    # development build; Expo Go cannot load the native edge module
 ```
 
-Deploy the API: create a Vercel project with **Root Directory `server`**, keep "Include files outside the Root Directory" on (the build bundles in `app/src/verdict`), add the three variables from `server/.env.example`, and deploy. Add a rate-limit rule in Vercel Firewall for the project.
+Deploy the API: create a Vercel project with **Root Directory `server`**, set Framework Preset to **Other**, keep "Include files outside the Root Directory" on (the build bundles in `app/src/verdict` and writes Vercel's Build Output API to `.vercel/output`), add the three variables from `server/.env.example`, and deploy. Add a rate-limit rule in Vercel Firewall for the project.
 
 Tests: `npm test` at the repo root runs the API and app suites. Kotlin gesture tests: `cd app/android && ./gradlew :peek-edge:testDebugUnitTest` after a prebuild.
 
