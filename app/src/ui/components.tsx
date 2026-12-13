@@ -1,7 +1,8 @@
 import { ReactNode } from 'react'
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, TextStyle, View, ViewStyle } from 'react-native'
 import type { VerdictLabel } from '@/src/verdict/verdict'
-import { tabular, useTheme, VERDICT_COLORS } from './theme'
+import { Glass } from './glass'
+import { RADIUS, tabular, useTheme, VERDICT_COLORS } from './theme'
 
 // CoinGecko attribution, shown on every screen that shows CoinGecko data. Links to coingecko.com.
 export function Attribution({ extra }: { extra?: string }) {
@@ -31,9 +32,32 @@ export function VerdictChip({ label }: { label: VerdictLabel }) {
   )
 }
 
-export function Card({ children, style }: { children: ReactNode; style?: ViewStyle }) {
+// A pane of liquid glass (src/ui/glass.tsx) holding a block of content.
+export function Card({ children, style, strong }: { children: ReactNode; style?: ViewStyle; strong?: boolean }) {
+  return (
+    <Glass strong={strong} style={style}>
+      <View style={styles.card}>{children}</View>
+    </Glass>
+  )
+}
+
+// A selectable glass capsule (amounts, options).
+export function Pill({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
   const t = useTheme()
-  return <View style={[styles.card, { backgroundColor: t.surface, borderColor: t.border }, style]}>{children}</View>
+  return (
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: active }} onPress={onPress}>
+      {({ pressed }) => (
+        <Glass
+          radius={RADIUS.pill}
+          strong={active}
+          intensity={30}
+          style={[styles.pill, { borderColor: active ? t.accent : t.glassStroke, opacity: pressed ? 0.75 : 1 }]}
+        >
+          <Text style={[{ color: active ? t.text : t.muted, fontWeight: active ? '700' : '500', fontSize: 15 }, tabular]}>{label}</Text>
+        </Glass>
+      )}
+    </Pressable>
+  )
 }
 
 export function Button({
@@ -52,20 +76,38 @@ export function Button({
   style?: ViewStyle
 }) {
   const t = useTheme()
-  const bg = kind === 'primary' ? t.accent : kind === 'danger' ? VERDICT_COLORS.Copycat : 'transparent'
   const fg = kind === 'secondary' ? t.text : t.onAccent
+  const content = loading ? <ActivityIndicator color={fg} /> : <Text style={{ color: fg, fontWeight: '700', fontSize: 15 }}>{title}</Text>
   return (
-    <Pressable
-      accessibilityRole="button"
-      disabled={disabled || loading}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.button,
-        { backgroundColor: bg, borderColor: kind === 'secondary' ? t.border : bg, opacity: disabled ? 0.4 : pressed ? 0.8 : 1 },
-        style,
-      ]}
-    >
-      {loading ? <ActivityIndicator color={fg} /> : <Text style={{ color: fg, fontWeight: '600', fontSize: 15 }}>{title}</Text>}
+    <Pressable accessibilityRole="button" disabled={disabled || loading} onPress={onPress} style={style}>
+      {({ pressed }) => {
+        const opacity = disabled ? 0.4 : pressed ? 0.8 : 1
+        if (kind === 'secondary') {
+          return (
+            <Glass radius={RADIUS.control} intensity={30} style={[styles.button, { opacity }]}>
+              {content}
+            </Glass>
+          )
+        }
+        const tint = kind === 'danger' ? VERDICT_COLORS.Copycat : t.accent
+        // Tinted glass: solid colour with a light sheen from the top and a bright rim.
+        return (
+          <View
+            style={[
+              styles.button,
+              {
+                opacity,
+                backgroundColor: tint,
+                backgroundImage: `linear-gradient(180deg, rgba(255,255,255,${t.dark ? 0.6 : 0.18}) 0%, rgba(255,255,255,0) 55%)`,
+                borderColor: t.dark ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.22)',
+                borderWidth: StyleSheet.hairlineWidth * 2,
+              },
+            ]}
+          >
+            {content}
+          </View>
+        )
+      }}
     </Pressable>
   )
 }
@@ -111,6 +153,7 @@ const styles = StyleSheet.create({
   attr: { flexDirection: 'row', justifyContent: 'center', paddingVertical: 8 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, borderWidth: 1, alignSelf: 'flex-start' },
   dot: { width: 8, height: 8, borderRadius: 4 },
-  card: { borderWidth: 1, borderRadius: 12, padding: 14, gap: 8 },
-  button: { minHeight: 48, paddingHorizontal: 16, borderRadius: 10, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  card: { padding: 16, gap: 8 },
+  pill: { paddingHorizontal: 16, minHeight: 40, justifyContent: 'center', alignItems: 'center' },
+  button: { minHeight: 50, paddingHorizontal: 18, borderRadius: RADIUS.control, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
 })

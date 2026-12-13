@@ -42,5 +42,7 @@ class PeekEdgeModule : Module() {
     Function("setWatchlist") { json: String -> PeekPrefs.setWatchlistJson(context, json) }
 
     Function("getWatchlist") { PeekPrefs.watchlistJson(context) }
+
+    Function("setWallet") { address: String? -> PeekPrefs.setWallet(context, address) }
   }
 }

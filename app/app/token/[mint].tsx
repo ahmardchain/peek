@@ -90,7 +90,7 @@ export default function TokenScreen() {
               </Body>
               {q.data.sameName.slice(0, 5).map((s) => (
                 <View key={s.mint} style={styles.between}>
-                  <Text onPress={() => router.push(`/token/${s.mint}`)} style={{ color: t.accent, fontSize: 15 }}>
+                  <Text onPress={() => router.push(`/token/${s.mint}`)} style={{ color: t.link, fontSize: 15, textDecorationLine: 'underline' }}>
                     {shortMint(s.mint)}
                   </Text>
                   <Num style={{ color: t.muted }}>

@@ -6,7 +6,7 @@ import { useEdge } from '@/src/screens/use-edge'
 import { Watchlist } from '@/src/screens/watchlist'
 import { useRecentChecks, useSettings, useTrades, useWatchlist } from '@/src/store/storage'
 import { Attribution, Body, Button, Card, Label, Num, VerdictChip } from '@/src/ui/components'
-import { useTheme } from '@/src/ui/theme'
+import { useTheme, GRAPHITE } from '@/src/ui/theme'
 import { shortMint, type VerdictLabel } from '@/src/verdict/verdict'
 import { useWalletProfile } from '@/src/wallet/session'
 import { SeekerBadge, walletLabel } from '@/src/seeker/badge'
@@ -54,6 +54,9 @@ export default function Home() {
           <Switch
             accessibilityLabel="Edge panel"
             value={edge.running}
+            // Graphite instead of Android's default teal.
+            trackColor={{ false: 'rgba(248,247,244,0.16)', true: GRAPHITE[400] }}
+            thumbColor={edge.running ? GRAPHITE[50] : GRAPHITE[300]}
             disabled={!edge.available}
             onValueChange={(on) => {
               if (on) void edge.start()

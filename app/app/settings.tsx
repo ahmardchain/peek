@@ -1,21 +1,17 @@
 import { useRouter } from 'expo-router'
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSeekerWallet } from '@/components/seeker-wallet-provider'
 import { useEdge } from '@/src/screens/use-edge'
 import { InputToken, useSettings } from '@/src/store/storage'
-import { Attribution, Body, Button, Card, Label, Num } from '@/src/ui/components'
-import { useTheme } from '@/src/ui/theme'
+import { Attribution, Body, Button, Card, Label, Num, Pill } from '@/src/ui/components'
 import { GUARDRAILS, THRESHOLDS } from '@/src/verdict/thresholds'
 import { formatUsd } from '@/src/verdict/verdict'
 
 function Choice<T extends string | number>({ options, value, onChange, format }: { options: T[]; value: T; onChange: (v: T) => void; format?: (v: T) => string }) {
-  const t = useTheme()
   return (
     <View style={styles.row}>
       {options.map((o) => (
-        <Pressable key={String(o)} onPress={() => onChange(o)} style={[styles.pill, { borderColor: value === o ? t.accent : t.border }]}>
-          <Text style={{ color: value === o ? t.accent : t.text, fontWeight: '600' }}>{format ? format(o) : String(o)}</Text>
-        </Pressable>
+        <Pill key={String(o)} label={format ? format(o) : String(o)} active={value === o} onPress={() => onChange(o)} />
       ))}
     </View>
   )
@@ -99,5 +95,4 @@ export default function SettingsScreen() {
 const styles = StyleSheet.create({
   content: { padding: 16, gap: 12 },
   row: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
-  pill: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 14, minHeight: 40, justifyContent: 'center' },
 })

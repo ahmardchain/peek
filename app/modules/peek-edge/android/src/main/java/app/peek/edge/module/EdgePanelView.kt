@@ -3,10 +3,11 @@ package app.peek.edge.module
 import android.annotation.SuppressLint
 import android.content.ClipboardManager
 import android.content.Context
-import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.net.Uri
 import android.text.InputType
 import android.text.TextUtils
@@ -41,19 +42,30 @@ class EdgePanelView(
   private val api: PeekApi,
   private val onClose: () -> Unit,
   private val openLink: (Uri) -> Unit,
+  // True when the panel's window frosts what is behind it (Android 12+ with cross-window blur on).
+  // The glass is then clear; without blur it is nearly opaque so text stays readable.
+  private val blurBehind: Boolean = false,
 ) : FrameLayout(context) {
 
-  private val dark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_NO
-  private val cBg = if (dark) 0xFF0B0D10.toInt() else 0xFFF6F7F9.toInt()
-  private val cSurface = if (dark) 0xFF15181D.toInt() else 0xFFFFFFFF.toInt()
-  private val cBorder = if (dark) 0xFF262B33.toInt() else 0xFFDDE1E6.toInt()
-  private val cText = if (dark) 0xFFE8EAED.toInt() else 0xFF111418.toInt()
-  private val cMuted = if (dark) 0xFF8A9099.toInt() else 0xFF5F6670.toInt()
-  private val cAccent = if (dark) 0xFF7AA2FF.toInt() else 0xFF2F5BEA.toInt()
-  private val cOnAccent = if (dark) 0xFF0B0D10.toInt() else 0xFFFFFFFF.toInt()
+  // Peek is dark only (clear dark glass), whatever the system theme.
+  private val dark = true
+  // Liquid glass in the Graphite palette, matching the app (src/ui/theme.ts):
+  // a translucent pane with a light rim and a top sheen. Graphite 50 #F8F7F4 … 900 #1F1E1C.
+  private val glassAlpha = if (blurBehind) 0x4D else 0xF0 // ~30% tint over the frost
+  private val cBg = if (dark) Color.argb(glassAlpha, 0x1F, 0x1E, 0x1C) else Color.argb(glassAlpha, 0xF8, 0xF7, 0xF4)
+  private val cSurface = if (dark) Color.argb(0x38, 0x1F, 0x1E, 0x1C) else Color.argb(0x99, 0xFF, 0xFF, 0xFF)
+  private val cBorder = if (dark) Color.argb(0x29, 0xF8, 0xF7, 0xF4) else Color.argb(0x1F, 0x1F, 0x1E, 0x1C)
+  private val cRim = if (dark) Color.argb(0x47, 0xF8, 0xF7, 0xF4) else Color.argb(0xE6, 0xFF, 0xFF, 0xFF)
+  private val cSheen = if (dark) Color.argb(0x29, 0xF8, 0xF7, 0xF4) else Color.argb(0x80, 0xFF, 0xFF, 0xFF)
+  private val cText = if (dark) 0xFFF8F7F4.toInt() else 0xFF1F1E1C.toInt() // 50 / 900
+  private val cMuted = if (dark) 0xFFA3A19F.toInt() else 0xFF6D6C69.toInt() // 400 / 600
+  private val cLink = if (dark) 0xFFD9D7D4.toInt() else 0xFF3B3A38.toInt() // 200 / 800
+  private val cAccent = if (dark) 0xFFECEBE8.toInt() else 0xFF1F1E1C.toInt() // main buttons: 100 / 900
+  private val cOnAccent = if (dark) 0xFF1F1E1C.toInt() else 0xFFF8F7F4.toInt()
 
   private val panel = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
   private val scroll = ScrollView(context)
+  private val portfolioBox = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
   private val watchBox = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
   private val resultBox = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
   private val input = EditText(context)
@@ -62,34 +74,37 @@ class EdgePanelView(
 
   init {
     isFocusableInTouchMode = true
-    // Scrim: a tap outside the panel closes it.
-    setBackgroundColor(Color.argb(90, 0, 0, 0))
-    setOnClickListener { close() }
-
-    scroll.setBackgroundColor(cBg)
-    scroll.isClickable = true // keep taps inside from reaching the scrim
+    // This view is the pane itself: PeekEdgeService shows it in a pane-sized window whose background
+    // (windowBackground) is the tint and whose blur frosts only what is under the pane.
+    // Here we add the light: a sheen from the top and a bright rim.
+    background = glassLight()
+    clipToOutline = true
     scroll.addView(panel, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-    val lp = LayoutParams(dp(320), ViewGroup.LayoutParams.MATCH_PARENT, if (side == EdgeGesture.Side.RIGHT) Gravity.END else Gravity.START)
-    addView(scroll, lp)
-    panel.setPadding(dp(16), dp(28), dp(16), dp(16))
+    addView(scroll, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+    panel.setPadding(dp(14), dp(18), dp(14), dp(12))
     buildContent()
+  }
+
+  // The pane is only as tall as its content, up to this (set by PeekEdgeService); beyond that it scrolls.
+  var maxHeightPx = Int.MAX_VALUE
+
+  override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+    val size = MeasureSpec.getSize(heightMeasureSpec)
+    val cap = if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.UNSPECIFIED) maxHeightPx else min(size, maxHeightPx)
+    super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(cap, MeasureSpec.AT_MOST))
   }
 
   // ---- lifecycle -------------------------------------------------------------------------------
 
   fun open() {
     performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-    val from = if (side == EdgeGesture.Side.RIGHT) dp(320).toFloat() else -dp(320).toFloat()
-    scroll.translationX = from
-    scroll.animate().translationX(0f).setDuration(180).start()
     requestFocus()
+    loadPortfolio()
     loadWatchlist()
   }
 
-  fun close() {
-    val to = if (side == EdgeGesture.Side.RIGHT) dp(320).toFloat() else -dp(320).toFloat()
-    scroll.animate().translationX(to).setDuration(150).withEndAction { onClose() }.start()
-  }
+  // The window fades out as it closes (see PeekEdgeService).
+  fun close() = onClose()
 
   override fun dispatchKeyEvent(event: KeyEvent): Boolean {
     if (event.keyCode == KeyEvent.KEYCODE_BACK && event.action == KeyEvent.ACTION_UP) {
@@ -117,9 +132,12 @@ class EdgePanelView(
 
   private fun buildContent() {
     val header = row()
-    header.addView(text("Peek", 20f, cText, bold = true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+    header.addView(text("Peek", 18f, cText, bold = true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
     header.addView(smallButton("Close") { close() })
     panel.addView(header)
+
+    panel.addView(label("Portfolio"))
+    panel.addView(portfolioBox)
 
     panel.addView(label("Watchlist"))
     panel.addView(watchBox)
@@ -151,6 +169,116 @@ class EdgePanelView(
     panel.addView(resultBox)
 
     panel.addView(link("Data by CoinGecko") { openLink(Uri.parse("https://www.coingecko.com/?utm_source=peek&utm_medium=referral")) })
+  }
+
+  // ---- portfolio --------------------------------------------------------------------------------
+
+  private fun loadPortfolio() {
+    portfolioBox.removeAllViews()
+    val wallet = PeekPrefs.wallet(context)
+    if (wallet == null) {
+      portfolioBox.addView(text("Connect a wallet in Peek to see what your holdings are worth.", 13f, cMuted))
+      return
+    }
+    portfolioBox.addView(text("Loading…", 13f, cMuted))
+    api.portfolio(wallet) { result ->
+      portfolioBox.removeAllViews()
+      result.onFailure { e ->
+        val msg = when (e.message) {
+          "plan_does_not_cover" -> "Wallet data needs a CoinGecko Analyst plan or higher on the Peek server."
+          "rate_limited", "rate_limited_upstream" -> "Too many requests. Try again in a minute."
+          else -> "Couldn't load"
+        }
+        portfolioBox.addView(text(msg, 13f, cMuted))
+      }
+      result.onSuccess { renderPortfolio(it) }
+    }
+  }
+
+  private fun renderPortfolio(p: JSONObject) {
+    val total = p.optNullableDouble("totalValueUsd")
+    portfolioBox.addView(text(total?.let { fmtMoney(it) } ?: "—", 26f, cText, bold = true).apply { fontFeatureSettings = "tnum" })
+
+    val ch = p.optNullableDouble("change24hUsd")
+    val chPct = p.optNullableDouble("change24hPct")
+    val chText = if (ch == null) "24h change unavailable" else fmtSignedMoney(ch) + (chPct?.let { " (${fmtPct(it)})" } ?: "") + " today"
+    portfolioBox.addView(num(chText, signColor(ch)).apply { textSize = 13f })
+
+    val missing = p.optJSONArray("missing")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList()
+    val pnl = row().apply { setPadding(0, dp(10), 0, dp(2)) }
+    pnl.addView(pnlCell("Realised PnL", p.optNullableDouble("realizedPnlUsd")), weight())
+    pnl.addView(spacer(8))
+    pnl.addView(pnlCell("Unrealised PnL", p.optNullableDouble("unrealizedPnlUsd")), weight())
+    portfolioBox.addView(pnl)
+
+    val holdings = p.optJSONArray("holdings") ?: JSONArray()
+    if (holdings.length() == 0) {
+      portfolioBox.addView(text("No tokens in this wallet.", 13f, cMuted).apply { setPadding(0, dp(6), 0, 0) })
+    }
+
+    val movers = p.optJSONArray("movers") ?: JSONArray()
+    if (movers.length() > 0) {
+      portfolioBox.addView(subLabel("What moved it today"))
+      for (i in 0 until movers.length()) {
+        val m = movers.getJSONObject(i)
+        val usd = m.optNullableDouble("change24hUsd")
+        val line = row().apply { minimumHeight = dp(36); gravity = Gravity.CENTER_VERTICAL }
+        line.addView(text(m.optString("symbol"), 14f, cText, bold = true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        val spark = m.optJSONArray("spark")
+        if (spark != null && spark.length() >= 2) {
+          val values = (0 until spark.length()).map { spark.getDouble(it) }
+          val up = values.last() >= values.first()
+          line.addView(SparklineView(context, values, if (up) VERDICT_REAL else VERDICT_COPYCAT), LinearLayout.LayoutParams(dp(64), dp(22)).apply { marginEnd = dp(8) })
+        }
+        line.addView(num(usd?.let { fmtSignedMoney(it) } ?: "—", signColor(usd)).apply { textSize = 14f; minWidth = dp(64); gravity = Gravity.END })
+        line.addView(num(fmtPct(m.optNullableDouble("change24hPct")), cMuted).apply { textSize = 12f; minWidth = dp(52); gravity = Gravity.END })
+        val mint = m.getString("mint")
+        line.setOnClickListener { open("peek://token/$mint") }
+        portfolioBox.addView(line)
+      }
+    }
+
+    val trades = p.optJSONArray("trades") ?: JSONArray()
+    if (trades.length() > 0) {
+      portfolioBox.addView(subLabel("Recent trades"))
+      for (i in 0 until min(3, trades.length())) {
+        val t = trades.getJSONObject(i)
+        val buy = t.optString("kind") == "buy"
+        val line = row().apply { minimumHeight = dp(32); gravity = Gravity.CENTER_VERTICAL }
+        line.addView(text((if (buy) "Bought " else "Sold ") + t.optString("symbol"), 13f, cText), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        line.addView(num(t.optNullableDouble("usd")?.let { fmtMoney(it) } ?: "—", cText).apply { textSize = 13f })
+        line.addView(num(timeAgo(t.optString("time")), cMuted).apply { textSize = 12f; minWidth = dp(40); gravity = Gravity.END })
+        val tx = t.getString("tx")
+        line.setOnClickListener { openLink(Uri.parse("https://solscan.io/tx/$tx")) }
+        portfolioBox.addView(line)
+      }
+    }
+
+    val leftOut = p.optJSONArray("leftOut")?.let { arr -> (0 until arr.length()).map { arr.getString(it) } } ?: emptyList()
+    if (leftOut.isNotEmpty()) {
+      portfolioBox.addView(text("Not counted: ${leftOut.joinToString(", ")} (worth more than all its pool liquidity).", 12f, cMuted).apply { setPadding(0, dp(4), 0, 0) })
+    }
+
+    if (missing.isNotEmpty()) {
+      val names = missing.joinToString(", ") { when (it) { "pnl" -> "PnL"; "trades" -> "trades"; else -> it } }
+      portfolioBox.addView(text("CoinGecko didn't return: $names.", 12f, cMuted).apply { setPadding(0, dp(4), 0, 0) })
+    }
+  }
+
+  private fun pnlCell(title: String, value: Double?) = LinearLayout(context).apply {
+    orientation = LinearLayout.VERTICAL
+    background = box(cSurface, cBorder, 14)
+    setPadding(dp(10), dp(8), dp(10), dp(8))
+    addView(text(title, 11f, cMuted))
+    addView(num(value?.let { fmtSignedMoney(it) } ?: "—", signColor(value)))
+  }
+
+  private fun subLabel(s: String) = text(s, 12f, cMuted, bold = true).apply { setPadding(0, dp(10), 0, dp(2)) }
+
+  private fun signColor(n: Double?) = when {
+    n == null || n == 0.0 -> cMuted
+    n > 0 -> VERDICT_REAL
+    else -> VERDICT_COPYCAT
   }
 
   private fun loadWatchlist() {
@@ -276,13 +404,26 @@ class EdgePanelView(
   private fun spacer(w: Int) = View(context).apply { layoutParams = LinearLayout.LayoutParams(dp(w), 1) }
   private fun row() = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(4), 0, dp(4)) }
 
-  private fun box(fill: Int, stroke: Int, radius: Int = 10) = GradientDrawable().apply {
+  // Window background: the graphite tint. Its rounded shape is also the shape of the window blur.
+  fun windowBackground(): Drawable = GradientDrawable().apply { setColor(cBg); cornerRadius = dp(PANE_RADIUS_DP).toFloat() }
+
+  // Light on the glass: a sheen down from the top edge, a glint along the bottom, and a bright hairline rim.
+  private fun glassLight(): LayerDrawable {
+    val radius = dp(PANE_RADIUS_DP).toFloat()
+    val sheen = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(cSheen, Color.TRANSPARENT, Color.TRANSPARENT, Color.argb(0x14, 0xF8, 0xF7, 0xF4))).apply { cornerRadius = radius }
+    val rim = GradientDrawable().apply { setColor(Color.TRANSPARENT); setStroke(dp(1), cRim); cornerRadius = radius }
+    return LayerDrawable(arrayOf(sheen, rim))
+  }
+
+  private fun box(fill: Int, stroke: Int, radius: Int = 16) = GradientDrawable().apply {
     setColor(fill); setStroke(dp(1), stroke); cornerRadius = dp(radius).toFloat()
   }
 
   private fun text(s: String, size: Float, color: Int, bold: Boolean = false) = TextView(context).apply {
     text = s; textSize = size; setTextColor(color)
     if (bold) setTypeface(typeface, Typeface.BOLD)
+    // A faint shadow keeps text readable over whatever shows through the glass.
+    setShadowLayer(dp(2).toFloat(), 0f, dp(1).toFloat(), 0x59000000)
   }
 
   // 15sp numbers with tabular figures.
@@ -290,7 +431,7 @@ class EdgePanelView(
     text = s; textSize = 15f; setTextColor(color); fontFeatureSettings = "tnum"; maxLines = 1; ellipsize = TextUtils.TruncateAt.END
   }
 
-  private fun label(s: String) = text(s.uppercase(Locale.US), 12f, cMuted).apply { letterSpacing = 0.05f; setPadding(0, dp(16), 0, dp(6)) }
+  private fun label(s: String) = text(s.uppercase(Locale.US), 11f, cMuted).apply { letterSpacing = 0.05f; setPadding(0, dp(12), 0, dp(4)) }
 
   private fun link(s: String, onClick: () -> Unit) = text(s, 12f, cMuted).apply {
     paintFlags = paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG
@@ -302,12 +443,23 @@ class EdgePanelView(
   private fun button(s: String, primary: Boolean = false, onClick: () -> Unit) = Button(context).apply {
     text = s; isAllCaps = false; textSize = 14f
     setTextColor(if (primary) cOnAccent else cText)
-    background = box(if (primary) cAccent else Color.TRANSPARENT, if (primary) cAccent else cBorder)
-    minHeight = dp(44); minimumHeight = dp(44)
+    background = if (primary) {
+      // Tinted glass: accent with a light sheen from the top and a bright rim.
+      val r = dp(16).toFloat()
+      LayerDrawable(arrayOf(
+        GradientDrawable().apply { setColor(cAccent); cornerRadius = r },
+        GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.argb(if (dark) 0x99 else 0x2E, 255, 255, 255), Color.TRANSPARENT)).apply { cornerRadius = r },
+        GradientDrawable().apply { setColor(Color.TRANSPARENT); setStroke(dp(1), Color.argb(if (dark) 0xB3 else 0x38, 255, 255, 255)); cornerRadius = r },
+      ))
+    } else {
+      box(cSurface, cBorder)
+    }
+    stateListAnimator = null
+    minHeight = dp(42); minimumHeight = dp(42)
     setOnClickListener { onClick() }
   }
 
-  private fun smallButton(s: String, onClick: () -> Unit) = text(s, 14f, cAccent).apply {
+  private fun smallButton(s: String, onClick: () -> Unit) = text(s, 14f, cLink).apply {
     setPadding(dp(8), dp(8), dp(8), dp(8)); setOnClickListener { onClick() }
   }
 
@@ -321,6 +473,7 @@ class EdgePanelView(
   }
 
   companion object {
+    const val PANE_RADIUS_DP = 32
     val MINT = Regex("[1-9A-HJ-NP-Za-km-z]{32,44}")
     const val VERDICT_REAL = 0xFF2FB463.toInt()
     const val VERDICT_RISKY = 0xFFE3A008.toInt()
@@ -343,6 +496,24 @@ class EdgePanelView(
       else -> {
         val digits = min(12, max(2, -floor(log10(n)).toInt() + 3))
         String.format(Locale.US, "$%.${digits}f", n)
+      }
+    }
+
+    fun fmtMoney(n: Double): String = String.format(Locale.US, "$%,.2f", n)
+
+    // "+$12.34" / "−$3.25" (a real minus sign).
+    fun fmtSignedMoney(n: Double): String = (if (n < 0) "\u2212" else "+") + fmtMoney(abs(n))
+
+    // "5m", "3h", "2d" since an ISO-8601 UTC time; "" if it can't be read.
+    fun timeAgo(iso: String, now: Long = System.currentTimeMillis()): String {
+      val t = runCatching {
+        java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }.parse(iso.take(19))!!.time
+      }.getOrNull() ?: return ""
+      val mins = max(0L, (now - t) / 60_000)
+      return when {
+        mins < 60 -> "${mins}m"
+        mins < 60 * 24 -> "${mins / 60}h"
+        else -> "${mins / (60 * 24)}d"
       }
     }
 

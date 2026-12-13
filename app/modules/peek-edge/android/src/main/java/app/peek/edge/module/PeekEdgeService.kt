@@ -1,6 +1,7 @@
 package app.peek.edge.module
 
 import android.annotation.SuppressLint
+import android.app.Dialog
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -10,7 +11,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.graphics.PixelFormat
+import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.IBinder
@@ -19,6 +22,7 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
+import android.view.WindowInsets
 import android.view.WindowManager
 
 // Foreground service that owns the two overlay windows: the small edge handle and, when open, the panel.
@@ -27,6 +31,7 @@ class PeekEdgeService : Service() {
   private var handle: View? = null
   private var handleParams: WindowManager.LayoutParams? = null
   private var panel: EdgePanelView? = null
+  private var panelDialog: Dialog? = null
 
   override fun onBind(intent: Intent?): IBinder? = null
 
@@ -52,9 +57,9 @@ class PeekEdgeService : Service() {
   }
 
   override fun onDestroy() {
+    running = false
     closePanel()
     removeHandle()
-    running = false
     super.onDestroy()
   }
 
@@ -98,16 +103,25 @@ class PeekEdgeService : Service() {
     val heightPx = dp(PeekPrefs.handleHeightDp(this))
     val screenH = resources.displayMetrics.heightPixels
     val savedY = PeekPrefs.handleY(this)
-    // 12dp x 96dp touch target with a slimmer visible bar, so touches elsewhere still reach the app below.
+    // A 24dp-wide touch target with a slim 5dp bar drawn at the screen edge, so touches elsewhere still reach the app below.
+    val bar = GradientDrawable().apply {
+      setColor(0xCCECEBE8.toInt()) // Graphite 100
+      cornerRadius = dp(3).toFloat()
+    }
+    val inset = dp(HANDLE_TOUCH_DP) - dp(5)
     val view = View(this).apply {
-      background = GradientDrawable().apply {
-        setColor(0xCC7AA2FF.toInt())
-        cornerRadius = dp(6).toFloat()
-      }
+      background = if (side == EdgeGesture.Side.RIGHT) InsetDrawable(bar, inset, 0, 0, 0) else InsetDrawable(bar, 0, 0, inset, 0)
       contentDescription = "Open Peek"
     }
+    // With gesture navigation, a swipe in from the edge is the system Back gesture. Exclude the handle's
+    // strip so the swipe reaches Peek (Android 10+; the system allows up to 200dp per edge).
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+      view.addOnLayoutChangeListener { v, l, t, r, b, _, _, _, _ ->
+        v.systemGestureExclusionRects = listOf(Rect(0, 0, r - l, b - t))
+      }
+    }
     val params = WindowManager.LayoutParams(
-      dp(12), heightPx,
+      dp(HANDLE_TOUCH_DP), heightPx,
       WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
       WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
       PixelFormat.TRANSLUCENT,
@@ -136,7 +150,8 @@ class PeekEdgeService : Service() {
             wm.updateViewLayout(v, params)
           } else if (action == EdgeGesture.Action.OPEN && kotlin.math.abs(dxDp) >= EdgeGesture.TAP_SLOP_DP) {
             // Open as soon as the swipe passes the threshold; taps are handled on ACTION_UP.
-            openPanel()
+            dragging = false
+            v.post { openPanel() }
           }
         }
         MotionEvent.ACTION_UP -> {
@@ -144,7 +159,7 @@ class PeekEdgeService : Service() {
             PeekPrefs.setHandleY(this, params.y)
           } else {
             val action = EdgeGesture.classifyHandle((e.rawX - downX) / density, (e.rawY - downY) / density, e.eventTime - downT, side)
-            if (action == EdgeGesture.Action.OPEN) openPanel()
+            if (action == EdgeGesture.Action.OPEN) v.post { openPanel() }
           }
         }
       }
@@ -163,33 +178,79 @@ class PeekEdgeService : Service() {
   // ---- panel -----------------------------------------------------------------------------------
 
   private fun openPanel() {
-    if (panel != null) return
+    // A panel that is no longer on screen (closed some way we did not see) must not block the next open.
+    if (panel != null && panelDialog?.isShowing == true) return
+    resetPanel()
+    runCatching { showPanel() }.onFailure { resetPanel() }
+  }
+
+  private fun showPanel() {
+    // Clear liquid glass: the panel gets its own pane-sized window whose background blur frosts only
+    // what is under the pane (Android 12+, and not in battery saver). Without blur the tint is nearly opaque.
+    val blur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && wm.isCrossWindowBlurEnabled
+    val side = PeekPrefs.side(this)
     val view = EdgePanelView(
       context = this,
-      side = PeekPrefs.side(this),
+      side = side,
       api = PeekApi(PeekPrefs.apiUrl(this)),
       onClose = { closePanel() },
       openLink = { uri -> openUri(uri) },
+      blurBehind = blur,
     )
-    // Focusable while open so the paste field and keyboard work; it covers the screen so it takes all touches.
-    val params = WindowManager.LayoutParams(
-      WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
-      WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-      WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
-      PixelFormat.TRANSLUCENT,
-    ).apply {
+    // A Dialog gives us a Window, which is what carries background blur. It is touch-modal, so a tap
+    // outside the pane cancels it, and so does the back key.
+    val dialog = Dialog(this, android.R.style.Theme_Translucent_NoTitleBar)
+    dialog.setContentView(view)
+    dialog.setCanceledOnTouchOutside(true)
+    dialog.setOnCancelListener { closePanel() }
+    // However the window goes away (cancel, dismiss, system), forget it and bring the handle back.
+    dialog.setOnDismissListener { if (panelDialog === dialog) resetPanel() }
+    val window = dialog.window ?: return
+    window.setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
+    window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+    window.setBackgroundDrawable(view.windowBackground())
+    // Only as tall as its content (up to the screen height), centred on its side.
+    window.setGravity(Gravity.CENTER_VERTICAL or if (side == EdgeGesture.Side.RIGHT) Gravity.END else Gravity.START)
+    window.setLayout(dp(PANE_WIDTH_DP), WindowManager.LayoutParams.WRAP_CONTENT)
+    view.maxHeightPx = paneHeight()
+    window.attributes = window.attributes.apply {
+      x = dp(PANE_MARGIN_DP)
+      y = 0
       softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+      windowAnimations = android.R.style.Animation_Dialog
     }
-    wm.addView(view, params)
+    if (blur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) window.setBackgroundBlurRadius(BLUR_RADIUS_PX)
+    dialog.show()
     panel = view
-    handle?.visibility = View.GONE
+    panelDialog = dialog
+    // Take the handle window away while the panel is up; a fresh one is added when it closes, so no
+    // touch or gesture state from this swipe can carry over to the next one.
+    removeHandle()
     view.open()
   }
 
+  // Screen height inside the system bars, less a margin top and bottom.
+  private fun paneHeight(): Int {
+    val usable = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+      val m = wm.currentWindowMetrics
+      val bars = m.windowInsets.getInsetsIgnoringVisibility(WindowInsets.Type.systemBars())
+      m.bounds.height() - bars.top - bars.bottom
+    } else {
+      resources.displayMetrics.heightPixels
+    }
+    return usable - dp(PANE_MARGIN_DP) * 2
+  }
+
   private fun closePanel() {
-    panel?.let { runCatching { wm.removeView(it) } }
+    val dialog = panelDialog
+    resetPanel()
+    if (dialog?.isShowing == true) runCatching { dialog.dismiss() }
+  }
+
+  private fun resetPanel() {
+    panelDialog = null
     panel = null
-    handle?.visibility = View.VISIBLE
+    if (running && handle == null) runCatching { addHandle() }
   }
 
   // Wallet actions run in the React Native app via deep links (peek://buy?mint=...&usd=5).
@@ -206,6 +267,11 @@ class PeekEdgeService : Service() {
   }
 
   companion object {
+    // How strongly what is under the panel is frosted, in pixels.
+    const val BLUR_RADIUS_PX = 48
+    const val PANE_WIDTH_DP = 288
+    const val HANDLE_TOUCH_DP = 24
+    const val PANE_MARGIN_DP = 10
     const val ACTION_STOP = "app.peek.edge.STOP"
     private const val CHANNEL = "peek_edge"
     private const val NOTIFICATION_ID = 7341

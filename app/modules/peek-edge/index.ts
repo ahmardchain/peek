@@ -21,6 +21,7 @@ interface PeekEdgeNative {
   isRunning(): boolean
   setWatchlist(json: string): void
   getWatchlist(): string
+  setWallet(address: string | null): void
 }
 
 const native = requireOptionalNativeModule<PeekEdgeNative>('PeekEdge')
@@ -33,6 +34,8 @@ export const PeekEdge = {
   stop: () => native?.stop(),
   isRunning: () => native?.isRunning() ?? false,
   setWatchlist: (items: EdgeWatchItem[]) => native?.setWatchlist(JSON.stringify(items)),
+  // The connected wallet's public address, for the panel's portfolio. null when disconnected.
+  setWallet: (address: string | null) => native?.setWallet(address),
   // The panel can add tokens on its own; the app merges these in when it comes to the foreground.
   getWatchlist: (): EdgeWatchItem[] => {
     try {
