@@ -10,6 +10,7 @@ import { Sparkline } from '@/src/portfolio/sparkline'
 import { usePortfolio } from '@/src/portfolio/use-portfolio'
 import { Attribution, Body, Card, ErrorText, formatPct, formatPrice, Label, Num } from '@/src/ui/components'
 import { tabular, useTheme, VERDICT_COLORS } from '@/src/ui/theme'
+import { TokenLogo } from '@/src/ui/token-logo'
 
 const up = VERDICT_COLORS.Real
 const down = VERDICT_COLORS.Copycat
@@ -74,7 +75,8 @@ export default function PortfolioScreen() {
               <Label>What moved it today</Label>
               {p.movers.map((m) => (
                 <Pressable key={m.mint} style={styles.row} onPress={() => router.push(`/token/${m.mint}`)} accessibilityRole="button">
-                  <Text style={{ color: t.text, fontWeight: '600', fontSize: 15, width: 72 }} numberOfLines={1}>
+                  <TokenLogo mint={m.mint} symbol={m.symbol} imageUrl={null} size={22} />
+                  <Text style={{ color: t.text, fontWeight: '600', fontSize: 15, width: 56 }} numberOfLines={1}>
                     {m.symbol}
                   </Text>
                   {m.spark ? <Sparkline points={m.spark} width={80} height={24} color={signColor(m.change24hUsd)} /> : <View style={{ width: 80 }} />}
@@ -140,6 +142,7 @@ function HoldingRow({ h, onPress }: { h: Holding; onPress: () => void }) {
   const pnl = h.unrealizedPnlUsd
   return (
     <Pressable style={styles.row} onPress={onPress} accessibilityRole="button">
+      <TokenLogo mint={h.mint} symbol={h.symbol} imageUrl={null} size={28} />
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={{ color: t.text, fontWeight: '600', fontSize: 15 }} numberOfLines={1}>
           {h.symbol}
