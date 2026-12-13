@@ -7,6 +7,7 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.net.Uri
 import android.text.InputType
 import android.text.TextUtils
@@ -41,16 +42,23 @@ class EdgePanelView(
   private val api: PeekApi,
   private val onClose: () -> Unit,
   private val openLink: (Uri) -> Unit,
+  // True when the window blurs what is behind it (Android 12+ with cross-window blur on).
+  // The glass is then more see-through; without blur it is nearly opaque so text stays readable.
+  private val blurBehind: Boolean = false,
 ) : FrameLayout(context) {
 
   private val dark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_NO
-  private val cBg = if (dark) 0xFF0B0D10.toInt() else 0xFFF6F7F9.toInt()
-  private val cSurface = if (dark) 0xFF15181D.toInt() else 0xFFFFFFFF.toInt()
-  private val cBorder = if (dark) 0xFF262B33.toInt() else 0xFFDDE1E6.toInt()
-  private val cText = if (dark) 0xFFE8EAED.toInt() else 0xFF111418.toInt()
-  private val cMuted = if (dark) 0xFF8A9099.toInt() else 0xFF5F6670.toInt()
+  // Liquid glass, matching the app (src/ui/theme.ts): a translucent pane with a light rim and a top sheen.
+  private val glassAlpha = if (blurBehind) 0xB8 else 0xF2
+  private val cBg = if (dark) Color.argb(glassAlpha, 10, 14, 24) else Color.argb(glassAlpha, 246, 248, 252)
+  private val cSurface = if (dark) Color.argb(0x14, 255, 255, 255) else Color.argb(0x99, 255, 255, 255)
+  private val cBorder = if (dark) Color.argb(0x2E, 255, 255, 255) else Color.argb(0x1A, 14, 19, 32)
+  private val cRim = if (dark) Color.argb(0x40, 255, 255, 255) else Color.argb(0xE6, 255, 255, 255)
+  private val cSheen = if (dark) Color.argb(0x1F, 255, 255, 255) else Color.argb(0x80, 255, 255, 255)
+  private val cText = if (dark) 0xFFF2F4F8.toInt() else 0xFF0E1320.toInt()
+  private val cMuted = if (dark) 0xFF9AA3B2.toInt() else 0xFF566074.toInt()
   private val cAccent = if (dark) 0xFF7AA2FF.toInt() else 0xFF2F5BEA.toInt()
-  private val cOnAccent = if (dark) 0xFF0B0D10.toInt() else 0xFFFFFFFF.toInt()
+  private val cOnAccent = if (dark) 0xFF061024.toInt() else 0xFFFFFFFF.toInt()
 
   private val panel = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
   private val scroll = ScrollView(context)
@@ -63,13 +71,16 @@ class EdgePanelView(
   init {
     isFocusableInTouchMode = true
     // Scrim: a tap outside the panel closes it.
-    setBackgroundColor(Color.argb(90, 0, 0, 0))
+    setBackgroundColor(Color.argb(if (blurBehind) 40 else 90, 0, 0, 0))
     setOnClickListener { close() }
 
-    scroll.setBackgroundColor(cBg)
+    // The pane floats a little off the screen edges, with rounded corners.
+    scroll.background = glassPane()
+    scroll.clipToOutline = true
     scroll.isClickable = true // keep taps inside from reaching the scrim
     scroll.addView(panel, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
     val lp = LayoutParams(dp(320), ViewGroup.LayoutParams.MATCH_PARENT, if (side == EdgeGesture.Side.RIGHT) Gravity.END else Gravity.START)
+    lp.setMargins(dp(10), dp(36), dp(10), dp(24))
     addView(scroll, lp)
     panel.setPadding(dp(16), dp(28), dp(16), dp(16))
     buildContent()
@@ -79,7 +90,7 @@ class EdgePanelView(
 
   fun open() {
     performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-    val from = if (side == EdgeGesture.Side.RIGHT) dp(320).toFloat() else -dp(320).toFloat()
+    val from = if (side == EdgeGesture.Side.RIGHT) dp(340).toFloat() else -dp(340).toFloat()
     scroll.translationX = from
     scroll.animate().translationX(0f).setDuration(180).start()
     requestFocus()
@@ -87,7 +98,7 @@ class EdgePanelView(
   }
 
   fun close() {
-    val to = if (side == EdgeGesture.Side.RIGHT) dp(320).toFloat() else -dp(320).toFloat()
+    val to = if (side == EdgeGesture.Side.RIGHT) dp(340).toFloat() else -dp(340).toFloat()
     scroll.animate().translationX(to).setDuration(150).withEndAction { onClose() }.start()
   }
 
@@ -276,7 +287,16 @@ class EdgePanelView(
   private fun spacer(w: Int) = View(context).apply { layoutParams = LinearLayout.LayoutParams(dp(w), 1) }
   private fun row() = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(4), 0, dp(4)) }
 
-  private fun box(fill: Int, stroke: Int, radius: Int = 10) = GradientDrawable().apply {
+  // Pane: tinted fill, a sheen fading down from the top edge, and a bright hairline rim.
+  private fun glassPane(): LayerDrawable {
+    val radius = dp(28).toFloat()
+    val fill = GradientDrawable().apply { setColor(cBg); cornerRadius = radius }
+    val sheen = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(cSheen, Color.TRANSPARENT, Color.TRANSPARENT)).apply { cornerRadius = radius }
+    val rim = GradientDrawable().apply { setColor(Color.TRANSPARENT); setStroke(dp(1), cRim); cornerRadius = radius }
+    return LayerDrawable(arrayOf(fill, sheen, rim))
+  }
+
+  private fun box(fill: Int, stroke: Int, radius: Int = 16) = GradientDrawable().apply {
     setColor(fill); setStroke(dp(1), stroke); cornerRadius = dp(radius).toFloat()
   }
 
@@ -302,8 +322,19 @@ class EdgePanelView(
   private fun button(s: String, primary: Boolean = false, onClick: () -> Unit) = Button(context).apply {
     text = s; isAllCaps = false; textSize = 14f
     setTextColor(if (primary) cOnAccent else cText)
-    background = box(if (primary) cAccent else Color.TRANSPARENT, if (primary) cAccent else cBorder)
-    minHeight = dp(44); minimumHeight = dp(44)
+    background = if (primary) {
+      // Tinted glass: accent with a light sheen from the top and a bright rim.
+      val r = dp(16).toFloat()
+      LayerDrawable(arrayOf(
+        GradientDrawable().apply { setColor(cAccent); cornerRadius = r },
+        GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.argb(0x59, 255, 255, 255), Color.TRANSPARENT)).apply { cornerRadius = r },
+        GradientDrawable().apply { setColor(Color.TRANSPARENT); setStroke(dp(1), Color.argb(0x73, 255, 255, 255)); cornerRadius = r },
+      ))
+    } else {
+      box(cSurface, cBorder)
+    }
+    stateListAnimator = null
+    minHeight = dp(46); minimumHeight = dp(46)
     setOnClickListener { onClick() }
   }
 

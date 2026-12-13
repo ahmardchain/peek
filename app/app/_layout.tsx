@@ -2,18 +2,21 @@ import { Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import 'react-native-reanimated'
 import { AppProviders } from '@/components/app-providers'
+import { GlassProvider } from '@/src/ui/glass'
 import { useTheme } from '@/src/ui/theme'
 
 function Screens() {
   const t = useTheme()
   return (
-    <>
+    <GlassProvider>
       <Stack
         screenOptions={{
-          headerStyle: { backgroundColor: t.bg },
+          // Transparent so the glass colour field (GlassProvider) shows through every screen.
+          headerStyle: { backgroundColor: 'transparent' },
           headerTintColor: t.text,
+          headerTitleStyle: { fontWeight: '700' },
           headerShadowVisible: false,
-          contentStyle: { backgroundColor: t.bg },
+          contentStyle: { backgroundColor: 'transparent' },
         }}
       >
         <Stack.Screen name="index" options={{ title: 'Peek' }} />
@@ -23,7 +26,7 @@ function Screens() {
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
       </Stack>
       <StatusBar style={t.dark ? 'light' : 'dark'} />
-    </>
+    </GlassProvider>
   )
 }
 

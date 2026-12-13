@@ -164,12 +164,15 @@ class PeekEdgeService : Service() {
 
   private fun openPanel() {
     if (panel != null) return
+    // Liquid glass: blur the app behind the panel where the device allows it (Android 12+, and off in battery saver).
+    val blurBehind = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && wm.isCrossWindowBlurEnabled
     val view = EdgePanelView(
       context = this,
       side = PeekPrefs.side(this),
       api = PeekApi(PeekPrefs.apiUrl(this)),
       onClose = { closePanel() },
       openLink = { uri -> openUri(uri) },
+      blurBehind = blurBehind,
     )
     // Focusable while open so the paste field and keyboard work; it covers the screen so it takes all touches.
     val params = WindowManager.LayoutParams(
@@ -179,6 +182,10 @@ class PeekEdgeService : Service() {
       PixelFormat.TRANSLUCENT,
     ).apply {
       softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+      if (blurBehind && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        flags = flags or WindowManager.LayoutParams.FLAG_BLUR_BEHIND
+        blurBehindRadius = BLUR_RADIUS_PX
+      }
     }
     wm.addView(view, params)
     panel = view
@@ -206,6 +213,8 @@ class PeekEdgeService : Service() {
   }
 
   companion object {
+    // How strongly the app behind the open panel is blurred, in pixels.
+    const val BLUR_RADIUS_PX = 60
     const val ACTION_STOP = "app.peek.edge.STOP"
     private const val CHANNEL = "peek_edge"
     private const val NOTIFICATION_ID = 7341

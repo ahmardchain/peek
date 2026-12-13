@@ -29,12 +29,12 @@ function SwipeDemo() {
   const fingerStyle = useAnimatedStyle(() => ({ transform: [{ translateX: -finger.value * 90 }], opacity: 1 - panel.value * 0.6 }))
   const panelStyle = useAnimatedStyle(() => ({ transform: [{ translateX: (1 - panel.value) * 120 }] }))
   return (
-    <View style={[styles.phone, { borderColor: t.border, backgroundColor: t.surface }]} accessibilityLabel="Animation: swipe left from the right edge to open Peek">
+    <View style={[styles.phone, { borderColor: t.glassStroke, backgroundColor: t.glassFill }]} accessibilityLabel="Animation: swipe left from the right edge to open Peek">
       <View style={[styles.chatLine, { backgroundColor: t.border, width: '70%' }]} />
       <View style={[styles.chatLine, { backgroundColor: t.border, width: '50%' }]} />
       <View style={[styles.chatLine, { backgroundColor: t.border, width: '62%' }]} />
       <View style={[styles.handle, { backgroundColor: t.accent }]} />
-      <Animated.View style={[styles.panel, { backgroundColor: t.bg, borderColor: t.border }, panelStyle]}>
+      <Animated.View style={[styles.panel, { backgroundColor: t.glassFillStrong, borderColor: t.glassStroke }, panelStyle]}>
         <View style={[styles.chatLine, { backgroundColor: t.accent, width: '60%' }]} />
         <View style={[styles.chatLine, { backgroundColor: t.border, width: '80%' }]} />
         <View style={[styles.chatLine, { backgroundColor: t.border, width: '80%' }]} />
@@ -137,9 +137,9 @@ export default function Onboarding() {
 const styles = StyleSheet.create({
   screen: { flex: 1, padding: 20, gap: 16 },
   stack: { gap: 14 },
-  phone: { height: 220, borderWidth: 1, borderRadius: 18, overflow: 'hidden', padding: 16, gap: 10 },
+  phone: { height: 220, borderWidth: 1, borderRadius: 26, overflow: 'hidden', padding: 16, gap: 10 },
   chatLine: { height: 12, borderRadius: 6 },
   handle: { position: 'absolute', right: 2, top: 70, width: 6, height: 56, borderRadius: 3 },
-  panel: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 120, borderLeftWidth: 1, padding: 12, gap: 10 },
+  panel: { position: 'absolute', right: 6, top: 6, bottom: 6, width: 120, borderWidth: 1, borderRadius: 20, padding: 12, gap: 10 },
   finger: { position: 'absolute', right: 6, top: 88, width: 22, height: 22, borderRadius: 11, opacity: 0.8 },
 })

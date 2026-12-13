@@ -3,7 +3,7 @@ import * as Haptics from 'expo-haptics'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { toUint8Array } from 'js-base64'
 import { useEffect, useState } from 'react'
-import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, Linking, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { address as toAddress } from '@solana/kit'
 import { useSeekerWallet } from '@/components/seeker-wallet-provider'
 import { SKR_MINT, SOL_MINT, USDC_MINT } from '@/constants/app-config'
@@ -13,7 +13,7 @@ import { formatUnits, usdToBaseUnits } from '@/src/buy/amounts'
 import { waitForConfirmation } from '@/src/buy/confirm'
 import { clampCap, guardrails, preQuoteBlocks } from '@/src/buy/guardrails'
 import { InputToken, useSettings, useTrades } from '@/src/store/storage'
-import { Attribution, Body, Button, Card, ErrorText, Label, Num, Title, VerdictChip } from '@/src/ui/components'
+import { Attribution, Body, Button, Card, ErrorText, Label, Num, Pill, Title, VerdictChip } from '@/src/ui/components'
 import { useTheme } from '@/src/ui/theme'
 import { GUARDRAILS } from '@/src/verdict/thresholds'
 import { computeVerdict, formatUsd, shortMint } from '@/src/verdict/verdict'
@@ -180,17 +180,13 @@ export default function Buy() {
         <Label>Amount</Label>
         <View style={styles.row}>
           {[1, 5, 10, 25, 50].filter((v) => v <= cap).map((v) => (
-            <Pressable key={v} onPress={() => setUsd(v)} style={[styles.pill, { borderColor: usd === v ? t.accent : t.border }]}>
-              <Num style={{ color: usd === v ? t.accent : t.text }}>${v}</Num>
-            </Pressable>
+            <Pill key={v} label={`$${v}`} active={usd === v} onPress={() => setUsd(v)} />
           ))}
         </View>
         <Label>Pay with</Label>
         <View style={styles.row}>
           {(['SOL', 'USDC', 'SKR'] as InputToken[]).filter((i) => !(i === 'SKR' && outMint === SKR_MINT)).map((i) => (
-            <Pressable key={i} onPress={() => setInput(i)} style={[styles.pill, { borderColor: input === i ? t.accent : t.border }]}>
-              <Text style={{ color: input === i ? t.accent : t.text, fontWeight: '600' }}>{i}</Text>
-            </Pressable>
+            <Pill key={i} label={i} active={input === i} onPress={() => setInput(i)} />
           ))}
         </View>
         <Body muted style={{ fontSize: 13 }}>Per-trade cap {formatUsd(cap)} · slippage {settings.value.slippageBps / 100}% · mainnet</Body>
@@ -272,5 +268,4 @@ const styles = StyleSheet.create({
   content: { padding: 16, gap: 12 },
   between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   row: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
-  pill: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 14, minHeight: 40, justifyContent: 'center' },
 })
