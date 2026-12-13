@@ -141,7 +141,11 @@ Peek has **no Accessibility service and never reads the screen**. It only sees w
 
 ## Screenshots
 
-<!-- TODO: 2–4 screenshots: panel over Telegram, Copycat verdict, buy confirm, Home -->
+Real screenshots from a Seeker, with live data.
+
+| Portfolio over X | Copycat verdict | Real verdict | Token page |
+|---|---|---|---|
+| ![Peek panel over X showing portfolio, PnL, movers and watchlist](docs/screenshots/portfolio-over-x.png) | ![Peek flags a copycat $SKR and points to the real one](docs/screenshots/copycat-verdict.png) | ![Peek shows $JUP as Real with buy buttons](docs/screenshots/real-verdict.png) | ![Peek token page for SKR with reasons, same-name tokens and top pools](docs/screenshots/token-page.png) |
 
 ## Setup
 
