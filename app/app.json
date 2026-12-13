@@ -19,6 +19,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "app.peek.edge",
+      "versionCode": 1,
       "permissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.FOREGROUND_SERVICE",
@@ -53,7 +54,8 @@
           }
         }
       ],
-      "expo-web-browser"
+      "expo-web-browser",
+      "./plugins/with-release-signing"
     ],
     "experiments": {
       "reactCompiler": true,

@@ -162,6 +162,8 @@ npx expo run:android    # development build; Expo Go cannot load the native edge
 
 Deploy the API: create a Vercel project with **Root Directory `server`**, set Framework Preset to **Other**, keep "Include files outside the Root Directory" on (the build bundles in `app/src/verdict` and writes Vercel's Build Output API to `.vercel/output`), add the three variables from `server/.env.example`, and deploy. Add a rate-limit rule in Vercel Firewall for the project.
 
+Release APK: the Android workflow builds it on every push to `app/`. With the `PEEK_KEYSTORE_BASE64` and `PEEK_KEYSTORE_PASSWORD` repository secrets set, `app/plugins/with-release-signing.js` signs it with Peek's own release key and the workflow checks the certificate; without them the APK is debug-signed and only fit for sideloading.
+
 Tests: `npm test` at the repo root runs the API and app suites. Kotlin gesture tests: `cd app/android && ./gradlew :peek-edge:testDebugUnitTest` after a prebuild.
 
 ## Limits, said honestly

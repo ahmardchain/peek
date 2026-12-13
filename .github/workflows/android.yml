@@ -1,7 +1,7 @@
 # Builds the Peek APK on GitHub's runners, which have the Android SDK installed.
 # Download it from the run's "Artifacts" section (peek-apk).
-# The APK is signed with the debug keystore from the Expo template: fine for sideloading and testing,
-# not for a store listing.
+# With the PEEK_KEYSTORE_BASE64 and PEEK_KEYSTORE_PASSWORD repository secrets set, the APK is signed with Peek's
+# release key, which the Solana dApp Store needs. Without them it falls back to the template's debug key (sideloading only).
 name: Android APK
 
 on:
@@ -67,6 +67,18 @@ jobs:
       - name: Type-check and unit tests
         run: npx tsc --noEmit && npm test
 
+      # Decode the release key outside the repo. The plugins/with-release-signing config plugin picks it up at prebuild.
+      - name: Release key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.PEEK_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/peek-release.keystore"
+            echo "PEEK_KEYSTORE_FILE=$RUNNER_TEMP/peek-release.keystore" >> "$GITHUB_ENV"
+          else
+            echo "::warning::No release key in secrets: this APK is debug-signed and the dApp Store will reject it."
+          fi
+
       - name: Generate the native project
         run: npx expo prebuild -p android --no-install
 
@@ -77,9 +89,24 @@ jobs:
         env:
           CMAKE_C_COMPILER_LAUNCHER: ccache
           CMAKE_CXX_COMPILER_LAUNCHER: ccache
+          PEEK_KEYSTORE_PASSWORD: ${{ secrets.PEEK_KEYSTORE_PASSWORD }}
         run: >
           ./gradlew :peek-edge:testDebugUnitTest assembleRelease
           --no-daemon --build-cache --parallel -PreactNativeArchitectures=arm64-v8a
+
+      # Fails the build if a release key was given but the APK carries any other certificate.
+      - name: Check the signing certificate
+        run: |
+          APK=$(ls android/app/build/outputs/apk/release/*.apk)
+          CERT=$("$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "$APK" \
+            | grep -m1 'SHA-256 digest' | awk '{print $NF}')
+          echo "Signing certificate SHA-256: $CERT"
+          if [ -n "$PEEK_KEYSTORE_FILE" ] && [ "$CERT" != "$PEEK_RELEASE_CERT_SHA256" ]; then
+            echo "::error::APK is not signed with the Peek release key"; exit 1
+          fi
+        env:
+          # Public fingerprint of Peek's release certificate (not a secret).
+          PEEK_RELEASE_CERT_SHA256: 7f80fb3339cfa6b40a9c951ccf985da204a2bb15e995e1ea781a327ba382ba3d
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
