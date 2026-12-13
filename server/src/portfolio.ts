@@ -13,6 +13,9 @@ export const WSOL = 'So11111111111111111111111111111111111111112'
 const MAX_HOLDINGS = 20
 const MAX_TRADES = 5
 const MOVERS = 3
+// Airdropped spam tokens often carry a made-up price on a tiny pool, which would inflate the total.
+// Count only tokens whose pools hold at least this much liquidity (CoinGecko's reserve_in_usd_min filter).
+export const MIN_RESERVE_USD = 1000
 
 export interface Holding {
   mint: string
@@ -158,7 +161,7 @@ function sum(values: (number | null)[]): number | null {
 export async function portfolio(env: Env, wallet: string, fetcher: typeof fetch = fetch): Promise<Portfolio> {
   const missing: string[] = []
   const [balRes, pnlRes, tradesRes] = await Promise.allSettled([
-    cg(env, `/onchain/wallets/${wallet}/balances?networks=solana&per_page=${MAX_HOLDINGS}`, fetcher),
+    cg(env, `/onchain/wallets/${wallet}/balances?networks=solana&per_page=${MAX_HOLDINGS}&reserve_in_usd_min=${MIN_RESERVE_USD}`, fetcher),
     cg(env, `/onchain/wallets/${wallet}/pnl?networks=solana&per_page=100`, fetcher),
     cg(env, `/onchain/networks/solana/wallets/${wallet}/trades?per_page=${MAX_TRADES * 2}`, fetcher),
   ])
