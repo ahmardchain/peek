@@ -62,5 +62,6 @@ Device: ______  Android: ______  Build: ______  Date: ______
 - [ ] $1 of a Real token: quote, confirm sheet, wallet opens, signs and sends, success card with Solscan link
 - [ ] Activity lists the trade
 - [ ] Stack SKR $1 works
+- [ ] Typing an amount (e.g. 1.50) in "Other amount" quotes that amount; typing over the cap or "abc" blocks with the reason and Get quote stays off
 - [ ] Pay with SKR works
 - [ ] Waiting more than 20s before signing forces a re-quote

@@ -3,13 +3,13 @@ import * as Haptics from 'expo-haptics'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { toUint8Array } from 'js-base64'
 import { useEffect, useState } from 'react'
-import { ActivityIndicator, Linking, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, Linking, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { address as toAddress } from '@solana/kit'
 import { useSeekerWallet } from '@/components/seeker-wallet-provider'
 import { SKR_MINT, SOL_MINT, USDC_MINT } from '@/constants/app-config'
 import { api, describeError } from '@/src/api/client'
 import type { SwapResult } from '@/src/api/types'
-import { formatUnits, usdToBaseUnits } from '@/src/buy/amounts'
+import { formatBuyUsd, formatUnits, parseUsdInput, usdToBaseUnits } from '@/src/buy/amounts'
 import { waitForConfirmation } from '@/src/buy/confirm'
 import { clampCap, guardrails, preQuoteBlocks } from '@/src/buy/guardrails'
 import { InputToken, useSettings, useTrades } from '@/src/store/storage'
@@ -18,6 +18,8 @@ import { useTheme } from '@/src/ui/theme'
 import { walletError } from '@/src/wallet/errors'
 import { GUARDRAILS } from '@/src/verdict/thresholds'
 import { computeVerdict, formatUsd, shortMint } from '@/src/verdict/verdict'
+
+const PRESETS = [1, 5, 10, 25, 50]
 
 const INPUT_MINTS: Record<InputToken, string> = { SOL: SOL_MINT, USDC: USDC_MINT, SKR: SKR_MINT }
 
@@ -37,7 +39,10 @@ export default function Buy() {
   const trades = useTrades()
 
   const outMint = params.mint === 'SKR' ? SKR_MINT : params.mint
-  const [usd, setUsd] = useState(Math.max(0, Number(params.usd ?? 1)) || 1)
+  const startUsd = parseUsdInput(params.usd ?? '1') || 1
+  const [usd, setUsd] = useState(startUsd)
+  // What the user typed in "Other amount". Empty while a preset is picked.
+  const [typed, setTyped] = useState(PRESETS.includes(startUsd) ? '' : String(startUsd))
   const [input, setInput] = useState<InputToken>(params.input ?? settings.value.inputToken)
   const inputMint = INPUT_MINTS[input === 'SKR' && outMint === SKR_MINT ? 'SOL' : input]
   // A quote is only valid for the exact amount and tokens it was fetched for.
@@ -145,7 +150,7 @@ export default function Buy() {
         <Card>
           <Body>
             {phase.status === 'confirmed'
-              ? `$${usd} of ${outSym} is in your wallet.`
+              ? `${formatBuyUsd(usd)} of ${outSym} is in your wallet.`
               : phase.status === 'failed'
                 ? 'The swap failed on-chain. Only the network fee was spent.'
                 : 'The wallet sent it, but it was not confirmed before the blockhash expired. Check Solscan.'}
@@ -173,10 +178,31 @@ export default function Buy() {
       <Card>
         <Label>Amount</Label>
         <View style={styles.row}>
-          {[1, 5, 10, 25, 50].filter((v) => v <= cap).map((v) => (
-            <Pill key={v} label={`$${v}`} active={usd === v} onPress={() => setUsd(v)} />
+          {PRESETS.filter((v) => v <= cap).map((v) => (
+            <Pill
+              key={v}
+              label={`$${v}`}
+              active={!typed && usd === v}
+              onPress={() => {
+                setTyped('')
+                setUsd(v)
+              }}
+            />
           ))}
         </View>
+        <TextInput
+          value={typed}
+          onChangeText={(text) => {
+            setTyped(text)
+            setUsd(text.trim() ? parseUsdInput(text) : NaN)
+          }}
+          placeholder={`Other amount, up to ${formatBuyUsd(cap)}`}
+          placeholderTextColor={t.muted}
+          keyboardType="decimal-pad"
+          inputMode="decimal"
+          accessibilityLabel="Amount in US dollars"
+          style={[styles.input, { color: t.text, borderColor: typed ? t.text : t.border }]}
+        />
         <Label>Pay with</Label>
         <View style={styles.row}>
           {(['SOL', 'USDC', 'SKR'] as InputToken[]).filter((i) => !(i === 'SKR' && outMint === SKR_MINT)).map((i) => (
@@ -192,7 +218,7 @@ export default function Buy() {
           <View style={styles.between}>
             <Body>You pay</Body>
             <Num>
-              {inTok.data?.decimals != null ? formatUnits(quote.quote.inAmount, inTok.data.decimals) : quote.quote.inAmount} {input} (≈ ${usd})
+              {inTok.data?.decimals != null ? formatUnits(quote.quote.inAmount, inTok.data.decimals) : quote.quote.inAmount} {input} (≈ {formatBuyUsd(usd)})
             </Num>
           </View>
           <View style={styles.between}>
@@ -244,7 +270,7 @@ export default function Buy() {
         />
       ) : (
         <Button
-          title={phase.kind === 'signing' ? 'Waiting for wallet…' : phase.kind === 'confirming' ? 'Confirming…' : `Sign and buy $${usd}`}
+          title={phase.kind === 'signing' ? 'Waiting for wallet…' : phase.kind === 'confirming' ? 'Confirming…' : `Sign and buy ${formatBuyUsd(usd)}`}
           loading={phase.kind === 'signing' || phase.kind === 'confirming'}
           disabled={blocks.length > 0}
           onPress={sign}
@@ -259,6 +285,7 @@ export default function Buy() {
 }
 
 const styles = StyleSheet.create({
+  input: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, minHeight: 48, fontSize: 15 },
   content: { padding: 16, gap: 12 },
   between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   row: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },

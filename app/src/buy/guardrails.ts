@@ -2,6 +2,7 @@
 import { GUARDRAILS as G } from '@/src/verdict/thresholds'
 import type { Verdict } from '@/src/verdict/verdict'
 import { formatUsd } from '@/src/verdict/verdict'
+import { formatBuyUsd } from './amounts'
 
 export type BlockCode = 'copycat' | 'over_cap' | 'price_impact' | 'low_liquidity' | 'stale_quote' | 'no_transaction' | 'bad_amount'
 
@@ -29,7 +30,7 @@ export function preQuoteBlocks({ verdict, amountUsd, capUsd }: Omit<GuardInput, 
   const cap = clampCap(capUsd)
   if (verdict.label === 'Copycat') blocks.push({ code: 'copycat', message: 'Peek blocks buying a copycat. Check the real token instead.' })
   if (!Number.isFinite(amountUsd) || amountUsd <= 0) blocks.push({ code: 'bad_amount', message: 'Enter an amount above $0.' })
-  else if (amountUsd > cap) blocks.push({ code: 'over_cap', message: `${formatUsd(amountUsd)} is over your ${formatUsd(cap)} per-trade cap.` })
+  else if (amountUsd > cap) blocks.push({ code: 'over_cap', message: `${formatBuyUsd(amountUsd)} is over your ${formatBuyUsd(cap)} per-trade cap.` })
   if (verdict.liquidityUsd === null || verdict.liquidityUsd < G.minLiquidityUsd)
     blocks.push({
       code: 'low_liquidity',

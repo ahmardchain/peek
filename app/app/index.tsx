@@ -1,6 +1,7 @@
 import { Redirect, useRouter } from 'expo-router'
 import { Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native'
 import { useSeekerWallet } from '@/components/seeker-wallet-provider'
+import { formatBuyUsd } from '@/src/buy/amounts'
 import { PortfolioCard } from '@/src/portfolio/portfolio-card'
 import { CheckBox } from '@/src/screens/check-box'
 import { useEdge } from '@/src/screens/use-edge'
@@ -97,7 +98,7 @@ export default function Home() {
           <Pressable key={tr.signature} onPress={() => Linking.openURL(`https://solscan.io/tx/${tr.signature}`)} style={styles.between}>
             <View>
               <Body>
-                ${tr.amountUsd} of {tr.outputSymbol}
+                {formatBuyUsd(tr.amountUsd)} of {tr.outputSymbol}
               </Body>
               <Body muted style={{ fontSize: 12 }}>
                 {new Date(tr.time).toLocaleString()} · {shortMint(tr.signature)}
