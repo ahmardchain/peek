@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Peek: check a Solana token before you buy</title>
+  <meta name="description" content="Peek is an Android edge panel for Solana. Swipe in over any chat, paste a token address and see if it is real, a copycat or risky. Check your portfolio and buy with your own wallet.">
+  <meta name="theme-color" content="#161513">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="preload" href="assets/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="nav" id="top">
+    <div class="nav-inner">
+      <a class="brand" href="#top" aria-label="Peek home">
+        <img src="assets/icon.png" alt="" width="28" height="28">
+        <span>Peek</span>
+      </a>
+      <nav class="nav-links" aria-label="Sections">
+        <a href="#how">How it works</a>
+        <a href="#features">Features</a>
+        <a href="#safety">Safety</a>
+      </nav>
+      <a class="btn btn-dark btn-sm" data-apk href="#">Get the APK</a>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Hero -->
+    <section class="hero">
+      <p class="eyebrow rise" style="--d:0">For Solana on Android and Seeker</p>
+      <h1 class="rise" style="--d:1">Peek before<br>you buy.</h1>
+      <p class="sub rise" style="--d:2">Swipe in from the edge over any chat. Paste a token address and see if it is real, a copycat or risky, what your wallet is worth, and buy with your own wallet.</p>
+      <div class="cta-row rise" style="--d:3">
+        <a class="btn btn-light" data-apk href="#">Download the APK</a>
+        <a class="btn btn-ghost" href="#how">See how it works</a>
+      </div>
+      <p class="fine rise" style="--d:4">Android 10 or later. Free. No account.</p>
+
+      <div class="hero-stage rise" style="--d:5" aria-hidden="true">
+        <div class="device device-hero">
+          <div class="screen">
+            <div class="chat-head"><span class="avatar">SD</span><div><b>Solana degens</b><small>142 members</small></div></div>
+            <div class="bubbles">
+              <div class="bubble in">new launch, ape now</div>
+              <div class="bubble in mono">SKRbvo6Gf7G…NPGZhW3</div>
+              <div class="bubble out">one sec, peeking</div>
+            </div>
+            <div class="handle"></div>
+            <div class="peek-panel">
+              <div class="pp-label">Check a token</div>
+              <div class="pp-input mono">SKRbvo6Gf7G…</div>
+              <div class="pp-row"><span class="dot"></span><span class="pp-bar"></span></div>
+              <div class="pp-row"><span class="pp-bar short"></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Floating chips -->
+    <section class="float-sec" aria-labelledby="float-title">
+      <div class="chips" aria-hidden="true">
+        <span class="chip c1"><i class="v real"></i>Real</span>
+        <span class="chip c2"><i class="v copy"></i>Copycat</span>
+        <span class="chip c3"><i class="v risky"></i>Risky</span>
+        <span class="chip c4">Buy $5</span>
+        <span class="chip c5">Realised PnL</span>
+        <span class="chip c6">.skr</span>
+        <span class="chip c7">Unrealised PnL</span>
+        <span class="chip c8">Mint authority</span>
+        <span class="chip c9">Pool age</span>
+        <span class="chip c10">Liquidity</span>
+      </div>
+      <div class="float-copy">
+        <h2 id="float-title" class="reveal">One swipe.<br>Every app.</h2>
+        <p class="reveal">Peek lives on the edge of your screen, so it works over whatever app the address landed in.</p>
+      </div>
+      <div class="marquee" aria-label="Works over any app, for example Telegram, X, WhatsApp, Discord, Signal and your wallet">
+        <div class="track" aria-hidden="true">
+          <span>Telegram</span><span>X</span><span>WhatsApp</span><span>Discord</span><span>Signal</span><span>Your wallet</span><span>Browser</span><span>Messages</span>
+          <span>Telegram</span><span>X</span><span>WhatsApp</span><span>Discord</span><span>Signal</span><span>Your wallet</span><span>Browser</span><span>Messages</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pinned scroll demo -->
+    <section class="demo" id="how" aria-labelledby="how-title">
+      <div class="demo-pin">
+        <div class="demo-copy">
+          <p class="eyebrow">How it works</p>
+          <h2 id="how-title">Try it here.</h2>
+          <ol class="steps">
+            <li data-i="0"><b>Someone drops an address</b><span>A new token shows up in a chat. You have seconds to decide.</span></li>
+            <li data-i="1"><b>Swipe in from the edge</b><span>A small handle sits on the side of every app. Swipe it and the panel slides over.</span></li>
+            <li data-i="2"><b>Paste the address</b><span>Peek only sees what you paste or type. It never reads your screen.</span></li>
+            <li data-i="3"><b>Get a verdict</b><span>Real, Copycat, Risky or Unknown, with the reasons. Live from CoinGecko.</span></li>
+            <li data-i="4"><b>Buy with your wallet</b><span>Quotes from Jupiter, signed in your own wallet, capped at $5 by default.</span></li>
+            <li data-i="5"><b>Watch what you hold</b><span>Your holdings, what moved them today and your realised and unrealised PnL.</span></li>
+          </ol>
+          <p class="demo-note">The verdict on the right is live for SKR, the Seeker token.</p>
+        </div>
+
+        <div class="demo-stage">
+          <div class="device device-demo" id="demoPhone" data-step="0">
+            <div class="screen">
+              <div class="chat-head"><span class="avatar">SD</span><div><b>Solana degens</b><small>142 members</small></div></div>
+              <div class="bubbles">
+                <div class="bubble in">anyone checked this?</div>
+                <div class="bubble in mono" id="demoAddr">SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3</div>
+                <div class="bubble in">ape or no</div>
+              </div>
+              <div class="handle"><span class="swipe-hint"></span></div>
+
+              <div class="panel">
+                <div class="panel-top">
+                  <span class="panel-title">Peek</span>
+                  <span class="panel-x">×</span>
+                </div>
+                <div class="field mono"><span id="typed"></span><i class="caret"></i></div>
+
+                <!-- Verdict -->
+                <div class="pv pv-verdict">
+                  <div class="verdict-card" id="verdictCard">
+                    <div class="vc-head">
+                      <span class="tok" id="vcSym">Loading</span>
+                      <span class="badge" id="vcBadge">…</span>
+                    </div>
+                    <dl class="facts">
+                      <div><dt>Liquidity</dt><dd id="vcLiq">…</dd></div>
+                      <div><dt>Top pool age</dt><dd id="vcAge">…</dd></div>
+                      <div><dt>CoinGecko</dt><dd id="vcListed">…</dd></div>
+                    </dl>
+                    <ul class="reasons" id="vcReasons"></ul>
+                    <button class="buy" type="button" tabindex="-1">Buy $5</button>
+                  </div>
+                </div>
+
+                <!-- Buy sheet -->
+                <div class="pv pv-buy">
+                  <div class="sheet">
+                    <div class="sheet-grab"></div>
+                    <b>Approve in your wallet</b>
+                    <p>Peek built the swap. Your wallet shows it and you sign. Peek never holds your keys.</p>
+                    <div class="sheet-row"><span>Spend</span><span>$5.00</span></div>
+                    <div class="sheet-row"><span>Route</span><span>Jupiter</span></div>
+                    <div class="sheet-row"><span>Cap</span><span>$5 per trade</span></div>
+                    <div class="sheet-btns"><span>Cancel</span><span class="ok">Approve</span></div>
+                  </div>
+                </div>
+
+                <!-- Portfolio -->
+                <div class="pv pv-port">
+                  <div class="p-label">Portfolio</div>
+                  <div class="p-total"><span class="skel w60"></span></div>
+                  <div class="pnl">
+                    <div><small>Realised PnL</small><span class="skel w40"></span></div>
+                    <div><small>Unrealised PnL</small><span class="skel w40"></span></div>
+                  </div>
+                  <p class="p-empty">Connect your wallet in Peek to see yours.</p>
+                  <div class="p-label">Today on Solana</div>
+                  <div class="mover" id="mvSOL"><b>SOL</b><span class="mv">…</span></div>
+                  <div class="mover" id="mvSKR"><b>SKR</b><span class="mv">…</span></div>
+                </div>
+
+                <a class="cg" href="https://www.coingecko.com" target="_blank" rel="noopener">Data by CoinGecko</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bento -->
+    <section class="bento-sec" id="features" aria-labelledby="feat-title">
+      <h2 id="feat-title" class="reveal">Everything in one panel.</h2>
+      <div class="bento">
+        <article class="card big reveal">
+          <p class="k">Copycat detection</p>
+          <h3>Same name. Different token.</h3>
+          <p>Scammers copy the name of a token that is trending. Peek looks up every Solana token with the same symbol and tells you which one CoinGecko lists.</p>
+          <div class="stat"><span id="sameCount">…</span><small id="sameLabel">tokens on Solana share the symbol SKR right now</small></div>
+        </article>
+        <article class="card reveal">
+          <p class="k">Portfolio</p>
+          <h3>What moved it today.</h3>
+          <p>Your total, the three holdings that moved it most with a 24h chart, recent trades and your realised and unrealised PnL.</p>
+          <div class="mini-spark" aria-hidden="true"><svg viewBox="0 0 120 32"><path d="M0 24 L15 20 L30 22 L45 14 L60 16 L75 9 L90 12 L105 6 L120 8"/></svg></div>
+        </article>
+        <article class="card reveal" id="safety">
+          <p class="k">Safety</p>
+          <h3>No screen reading.</h3>
+          <p>No Accessibility service. Peek only sees what you paste or type into the panel. API keys stay on the server, never in the app.</p>
+        </article>
+        <article class="card reveal">
+          <p class="k">Buy</p>
+          <h3>Your wallet signs.</h3>
+          <p>Swaps are quoted by Jupiter and signed in your wallet through Mobile Wallet Adapter. Trades are capped at $5 by default and blocked on thin liquidity or high price impact.</p>
+        </article>
+        <article class="card reveal">
+          <p class="k">Seeker</p>
+          <h3>Made for Seeker.</h3>
+          <p>Connects with Seeker Connect, shows .skr names and recognises the Seeker Genesis Token.</p>
+        </article>
+        <article class="card wide reveal">
+          <p class="k">Data</p>
+          <h3>Live, or it says so.</h3>
+          <p>Every number comes from CoinGecko's on-chain API at the moment you ask. If a call fails, Peek says “Couldn't load” instead of guessing.</p>
+          <a class="cg-inline" href="https://www.coingecko.com" target="_blank" rel="noopener">Data by CoinGecko</a>
+        </article>
+      </div>
+    </section>
+
+    <!-- Closing CTA -->
+    <section class="closing">
+      <h2 class="reveal">Made for<br>one thumb.</h2>
+      <p class="sub reveal">Check first. Then buy.</p>
+      <div class="cta-row reveal">
+        <a class="btn btn-light" data-apk href="#">Download the APK</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="foot-inner">
+      <div class="brand"><img src="assets/icon.png" alt="" width="24" height="24"><span>Peek</span></div>
+      <p>Built for the Long Tail hackathon (CoinGecko × Superteam).</p>
+      <nav aria-label="Footer">
+        <a href="https://www.coingecko.com" target="_blank" rel="noopener">Data by CoinGecko</a>
+        <a href="https://jup.ag" target="_blank" rel="noopener">Swaps by Jupiter</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="main.js" defer></script>
+</body>
+</html>

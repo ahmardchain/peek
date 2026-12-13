@@ -39,7 +39,15 @@ function errorResponse(e: unknown): Response {
   return json({ error: 'upstream_error' }, 502)
 }
 
+// GET routes are public, read-only market data, so any site (such as Peek's own website) may read them.
+// POST /swap and /rpc stay same-origin only.
 export async function handle(request: Request, env: Env): Promise<Response> {
+  const res = await route(request, env)
+  if (request.method === 'GET') res.headers.set('access-control-allow-origin', '*')
+  return res
+}
+
+async function route(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url)
   const parts = url.pathname.split('/').filter(Boolean)
   // vercel.json rewrites every path to the single /api function; accept both /check/… and /api/check/….
