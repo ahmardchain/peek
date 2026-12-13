@@ -65,6 +65,7 @@ class EdgePanelView(
 
   private val panel = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
   private val scroll = ScrollView(context)
+  private val portfolioBox = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
   private val watchBox = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
   private val resultBox = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
   private val input = EditText(context)
@@ -98,6 +99,7 @@ class EdgePanelView(
   fun open() {
     performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
     requestFocus()
+    loadPortfolio()
     loadWatchlist()
   }
 
@@ -134,6 +136,9 @@ class EdgePanelView(
     header.addView(smallButton("Close") { close() })
     panel.addView(header)
 
+    panel.addView(label("Portfolio"))
+    panel.addView(portfolioBox)
+
     panel.addView(label("Watchlist"))
     panel.addView(watchBox)
     val skrRow = row()
@@ -164,6 +169,111 @@ class EdgePanelView(
     panel.addView(resultBox)
 
     panel.addView(link("Data by CoinGecko") { openLink(Uri.parse("https://www.coingecko.com/?utm_source=peek&utm_medium=referral")) })
+  }
+
+  // ---- portfolio --------------------------------------------------------------------------------
+
+  private fun loadPortfolio() {
+    portfolioBox.removeAllViews()
+    val wallet = PeekPrefs.wallet(context)
+    if (wallet == null) {
+      portfolioBox.addView(text("Connect a wallet in Peek to see what your holdings are worth.", 13f, cMuted))
+      return
+    }
+    portfolioBox.addView(text("Loading…", 13f, cMuted))
+    api.portfolio(wallet) { result ->
+      portfolioBox.removeAllViews()
+      result.onFailure { e ->
+        val msg = when (e.message) {
+          "plan_does_not_cover" -> "Wallet data needs a CoinGecko Analyst plan or higher on the Peek server."
+          "rate_limited", "rate_limited_upstream" -> "Too many requests. Try again in a minute."
+          else -> "Couldn't load"
+        }
+        portfolioBox.addView(text(msg, 13f, cMuted))
+      }
+      result.onSuccess { renderPortfolio(it) }
+    }
+  }
+
+  private fun renderPortfolio(p: JSONObject) {
+    val total = p.optNullableDouble("totalValueUsd")
+    portfolioBox.addView(text(total?.let { fmtMoney(it) } ?: "—", 26f, cText, bold = true).apply { fontFeatureSettings = "tnum" })
+
+    val ch = p.optNullableDouble("change24hUsd")
+    val chPct = p.optNullableDouble("change24hPct")
+    val chText = if (ch == null) "24h change unavailable" else fmtSignedMoney(ch) + (chPct?.let { " (${fmtPct(it)})" } ?: "") + " today"
+    portfolioBox.addView(num(chText, signColor(ch)).apply { textSize = 13f })
+
+    val missing = p.optJSONArray("missing")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList()
+    val pnl = row().apply { setPadding(0, dp(10), 0, dp(2)) }
+    pnl.addView(pnlCell("Realised PnL", p.optNullableDouble("realizedPnlUsd")), weight())
+    pnl.addView(spacer(8))
+    pnl.addView(pnlCell("Unrealised PnL", p.optNullableDouble("unrealizedPnlUsd")), weight())
+    portfolioBox.addView(pnl)
+
+    val holdings = p.optJSONArray("holdings") ?: JSONArray()
+    if (holdings.length() == 0) {
+      portfolioBox.addView(text("No tokens in this wallet.", 13f, cMuted).apply { setPadding(0, dp(6), 0, 0) })
+    }
+
+    val movers = p.optJSONArray("movers") ?: JSONArray()
+    if (movers.length() > 0) {
+      portfolioBox.addView(subLabel("What moved it today"))
+      for (i in 0 until movers.length()) {
+        val m = movers.getJSONObject(i)
+        val usd = m.optNullableDouble("change24hUsd")
+        val line = row().apply { minimumHeight = dp(36); gravity = Gravity.CENTER_VERTICAL }
+        line.addView(text(m.optString("symbol"), 14f, cText, bold = true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        val spark = m.optJSONArray("spark")
+        if (spark != null && spark.length() >= 2) {
+          val values = (0 until spark.length()).map { spark.getDouble(it) }
+          val up = values.last() >= values.first()
+          line.addView(SparklineView(context, values, if (up) VERDICT_REAL else VERDICT_COPYCAT), LinearLayout.LayoutParams(dp(64), dp(22)).apply { marginEnd = dp(8) })
+        }
+        line.addView(num(usd?.let { fmtSignedMoney(it) } ?: "—", signColor(usd)).apply { textSize = 14f; minWidth = dp(64); gravity = Gravity.END })
+        line.addView(num(fmtPct(m.optNullableDouble("change24hPct")), cMuted).apply { textSize = 12f; minWidth = dp(52); gravity = Gravity.END })
+        val mint = m.getString("mint")
+        line.setOnClickListener { open("peek://token/$mint") }
+        portfolioBox.addView(line)
+      }
+    }
+
+    val trades = p.optJSONArray("trades") ?: JSONArray()
+    if (trades.length() > 0) {
+      portfolioBox.addView(subLabel("Recent trades"))
+      for (i in 0 until min(3, trades.length())) {
+        val t = trades.getJSONObject(i)
+        val buy = t.optString("kind") == "buy"
+        val line = row().apply { minimumHeight = dp(32); gravity = Gravity.CENTER_VERTICAL }
+        line.addView(text((if (buy) "Bought " else "Sold ") + t.optString("symbol"), 13f, cText), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        line.addView(num(t.optNullableDouble("usd")?.let { fmtMoney(it) } ?: "—", cText).apply { textSize = 13f })
+        line.addView(num(timeAgo(t.optString("time")), cMuted).apply { textSize = 12f; minWidth = dp(40); gravity = Gravity.END })
+        val tx = t.getString("tx")
+        line.setOnClickListener { openLink(Uri.parse("https://solscan.io/tx/$tx")) }
+        portfolioBox.addView(line)
+      }
+    }
+
+    if (missing.isNotEmpty()) {
+      val names = missing.joinToString(", ") { when (it) { "pnl" -> "PnL"; "trades" -> "trades"; else -> it } }
+      portfolioBox.addView(text("CoinGecko didn't return: $names.", 12f, cMuted).apply { setPadding(0, dp(4), 0, 0) })
+    }
+  }
+
+  private fun pnlCell(title: String, value: Double?) = LinearLayout(context).apply {
+    orientation = LinearLayout.VERTICAL
+    background = box(cSurface, cBorder, 14)
+    setPadding(dp(10), dp(8), dp(10), dp(8))
+    addView(text(title, 11f, cMuted))
+    addView(num(value?.let { fmtSignedMoney(it) } ?: "—", signColor(value)))
+  }
+
+  private fun subLabel(s: String) = text(s, 12f, cMuted, bold = true).apply { setPadding(0, dp(10), 0, dp(2)) }
+
+  private fun signColor(n: Double?) = when {
+    n == null || n == 0.0 -> cMuted
+    n > 0 -> VERDICT_REAL
+    else -> VERDICT_COPYCAT
   }
 
   private fun loadWatchlist() {
@@ -381,6 +491,24 @@ class EdgePanelView(
       else -> {
         val digits = min(12, max(2, -floor(log10(n)).toInt() + 3))
         String.format(Locale.US, "$%.${digits}f", n)
+      }
+    }
+
+    fun fmtMoney(n: Double): String = String.format(Locale.US, "$%,.2f", n)
+
+    // "+$12.34" / "−$3.25" (a real minus sign).
+    fun fmtSignedMoney(n: Double): String = (if (n < 0) "\u2212" else "+") + fmtMoney(abs(n))
+
+    // "5m", "3h", "2d" since an ISO-8601 UTC time; "" if it can't be read.
+    fun timeAgo(iso: String, now: Long = System.currentTimeMillis()): String {
+      val t = runCatching {
+        java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }.parse(iso.take(19))!!.time
+      }.getOrNull() ?: return ""
+      val mins = max(0L, (now - t) / 60_000)
+      return when {
+        mins < 60 -> "${mins}m"
+        mins < 60 * 24 -> "${mins / 60}h"
+        else -> "${mins / (60 * 24)}d"
       }
     }
 

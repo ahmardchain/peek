@@ -19,7 +19,8 @@ import {
 } from '@solana/kit'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Client, createDefaultClient, SolanaCluster } from '@wallet-ui/react-native-kit'
-import { createContext, PropsWithChildren, useContext, useMemo } from 'react'
+import { createContext, PropsWithChildren, useContext, useEffect, useMemo } from 'react'
+import { PeekEdge } from '@/modules/peek-edge'
 import { forgetMwa, fromBase64, loadMwa, MwaAuthorization, toBase64, withMwa } from '@/src/wallet/mwa'
 
 // Seeker Connect when the Seeker wallet is on the phone; standard Mobile Wallet Adapter otherwise
@@ -69,6 +70,13 @@ export function SeekerWalletProvider({
     },
   })
   const client = useMemo(() => createDefaultClient(cluster), [cluster])
+
+  // Give the edge panel the connected wallet's public address for its portfolio section.
+  // undefined means the stored authorization is still loading; wait rather than clear it.
+  const connectedAddress = authorization === undefined ? undefined : (toAccount(authorization)?.address ?? null)
+  useEffect(() => {
+    if (connectedAddress !== undefined) PeekEdge.setWallet(connectedAddress)
+  }, [connectedAddress])
 
   const value = useMemo<SeekerWalletContextValue>(() => {
     const account = toAccount(authorization)

@@ -21,6 +21,11 @@ describe('routing', () => {
     }
   })
 
+  it('validates portfolio wallet addresses', async () => {
+    expect((await handle(req('/portfolio/not-an-address'), env)).status).toBe(400)
+    expect((await handle(req('/portfolio/a/b'), env)).status).toBe(404)
+  })
+
   it('validates mints', async () => {
     expect((await handle(req('/check/not-a-mint'), env)).status).toBe(400)
     expect((await handle(req('/watch?mints='), env)).status).toBe(400)

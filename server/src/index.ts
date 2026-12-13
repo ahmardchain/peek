@@ -4,6 +4,7 @@ import { check, UpstreamError, watch } from './coingecko'
 import type { Env } from './env'
 import { swap } from './jupiter'
 import { walletProfile } from './wallet'
+import { portfolio } from './portfolio'
 
 const MINT = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/
 const MAX_WATCH = 30
@@ -67,6 +68,12 @@ export async function handle(request: Request, env: Env): Promise<Response> {
       const wallet = parts[1]
       if (!MINT.test(wallet)) return json({ error: 'bad_address' }, 400)
       return json(await walletProfile(env, wallet), 200, 300)
+    }
+
+    if (request.method === 'GET' && parts[0] === 'portfolio' && parts.length === 2) {
+      const wallet = parts[1]
+      if (!MINT.test(wallet)) return json({ error: 'bad_address' }, 400)
+      return json(await portfolio(env, wallet), 200, 60)
     }
 
     if (request.method === 'POST' && parts[0] === 'swap' && parts.length === 1) {

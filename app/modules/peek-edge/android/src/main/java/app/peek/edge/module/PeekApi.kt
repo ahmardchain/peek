@@ -23,6 +23,8 @@ class PeekApi(private val baseUrl: String) {
   fun watch(mints: List<String>, done: (Result<JSONArray>) -> Unit) =
     get("/watch?mints=${mints.joinToString(",")}", done) { JSONArray(it) }
 
+  fun portfolio(wallet: String, done: (Result<JSONObject>) -> Unit) = get("/portfolio/$wallet", done) { JSONObject(it) }
+
   private fun <T> get(path: String, done: (Result<T>) -> Unit, parse: (String) -> T) {
     if (baseUrl.isBlank()) {
       done(Result.failure(IOException("no_api_url")))
@@ -64,6 +66,10 @@ object PeekPrefs {
   fun saveConfig(ctx: Context, apiUrl: String, side: String, handleHeightDp: Int) {
     prefs(ctx).edit().putString("apiUrl", apiUrl).putString("side", side).putInt("handleHeightDp", handleHeightDp).apply()
   }
+
+  // The connected wallet's public address, set by the app; the panel reads its portfolio. Never a key.
+  fun wallet(ctx: Context) = prefs(ctx).getString("wallet", null)
+  fun setWallet(ctx: Context, address: String?) = prefs(ctx).edit().apply { if (address == null) remove("wallet") else putString("wallet", address) }.apply()
 
   fun watchlistJson(ctx: Context) = prefs(ctx).getString("watchlist", "[]") ?: "[]"
   fun setWatchlistJson(ctx: Context, json: String) = prefs(ctx).edit().putString("watchlist", json).apply()

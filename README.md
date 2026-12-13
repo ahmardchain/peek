@@ -2,7 +2,7 @@
 
 **Check and buy any Solana token without leaving the chat: swipe from the edge of your Seeker.**
 
-Peek is a native Android app for the Solana Seeker. A thin handle sits on the edge of your screen inside any app (Telegram, X, WhatsApp, your wallet). Swipe it and a panel slides out with your watchlist (SKR pinned first), a paste box that tells you in one tap whether a token is the real one or a copycat, and Buy buttons that open your own wallet to sign a real Jupiter swap on mainnet.
+Peek is a native Android app for the Solana Seeker. A thin handle sits on the edge of your screen inside any app (Telegram, X, WhatsApp, your wallet). Swipe it and a panel slides out with your portfolio (what your holdings are worth, what moved them today, realised and unrealised PnL, recent trades), your watchlist (SKR pinned first), a paste box that tells you in one tap whether a token is the real one or a copycat, and Buy buttons that open your own wallet to sign a real Jupiter swap on mainnet.
 
 <!-- TODO before submission: 20-second GIF of the swipe inside Telegram -->
 
@@ -44,9 +44,13 @@ CoinGecko on-chain data decides every verdict and powers every price in Peek. Al
 | `GET /check/:mint` | `/onchain/networks/solana/tokens/{mint}?include=top_pools` | Price, decimals, total liquidity, whether it is **listed on CoinGecko** (`coingecko_coin_id`), top pools with reserve, `pool_created_at` and 24h trades |
 | | `/onchain/networks/solana/tokens/{mint}/info` | Mint authority, freeze authority, holders |
 | | `/onchain/search/pools?query={symbol}&network=solana&include=base_token` | **Copycats**: every Solana token sharing the name or symbol, its liquidity, and whether it is listed |
+| `GET /portfolio/:wallet` | `/onchain/wallets/{wallet}/balances?networks=solana` | What each holding is worth (balance, price, value, 24h change) and the wallet's total. The 24h $ move per holding is worked out from its value and 24h % change, so it covers price moves only |
+| | `/onchain/wallets/{wallet}/pnl?networks=solana` | Realised and unrealised PnL, in total and per token, and average buy price |
+| | `/onchain/networks/solana/wallets/{wallet}/trades` | The wallet's recent buys and sells, each linked to Solscan; trades CoinGecko marks anomalous are skipped |
+| | `/onchain/networks/solana/tokens/{mint}/ohlcv/hour?aggregate=1&limit=24` | A 24h price line (hourly closes) for the three holdings that moved the wallet most today |
 | `GET /watch?mints=` | `/onchain/simple/networks/solana/token_price/{mints}?include_24hr_price_change=true&include_total_reserve_in_usd=true` | Watchlist price, 24h change and liquidity, in one call |
 
-The API uses `pro-api.coingecko.com` with `x-cg-pro-api-key` when `COINGECKO_PLAN=pro` (Analyst and above), otherwise `api.coingecko.com` with `x-cg-demo-api-key`. Responses are cached on Vercel's CDN for 20–30 seconds (`s-maxage`). If an endpoint fails or the plan does not cover it, the result lists it under `missing` and the verdict says exactly what is missing; nothing is filled in.
+The API uses `pro-api.coingecko.com` with `x-cg-pro-api-key` when `COINGECKO_PLAN=pro` (Analyst and above), otherwise `api.coingecko.com` with `x-cg-demo-api-key`. The four wallet endpoints and token OHLCV need the Analyst plan or higher; on a lower plan the panel says so instead of showing a portfolio. Responses are cached on Vercel's CDN for 20–60 seconds (`s-maxage`). If an endpoint fails or the plan does not cover it, the result lists it under `missing` and the verdict says exactly what is missing; nothing is filled in.
 
 "Data by CoinGecko", linked to coingecko.com, is shown on every screen and on the panel.
 
@@ -102,7 +106,7 @@ The whole product is an overlay across other apps. Tokens show up in chats on yo
  ┌────────────────────────┐
  │                    ▐   │  edge handle (TYPE_APPLICATION_OVERLAY)
  │   ┌───────────────┐    │
- │   │ Peek panel    │    │  native Kotlin Views: watchlist, paste + check, verdict
+ │   │ Peek panel    │    │  native Kotlin Views: portfolio, watchlist, check
  │   └──────┬────────┘    │
  └──────────┼─────────────┘
             │ OkHttp                          peek://buy?mint=…&usd=5
@@ -119,7 +123,7 @@ The whole product is an overlay across other apps. Tokens show up in chats on yo
  API                 allow-listed /rpc       signAndSendTransactions
 ```
 
-**No key in the APK.** CoinGecko, Jupiter and RPC credentials exist only as Vercel environment variables. The API serves six fixed routes (`/health`, `/check/:mint`, `/watch`, `/wallet/:address`, `POST /swap`, `POST /rpc`). Inputs are validated, `/rpc` allows only read methods (`getSignatureStatuses`, `getBalance`, `getTokenAccountsByOwner`, `getBlockHeight`, `getLatestBlockhash`) and nothing is proxied by arbitrary path. Tests check that keys are never echoed.
+**No key in the APK.** CoinGecko, Jupiter and RPC credentials exist only as Vercel environment variables. The API serves seven fixed routes (`/health`, `/check/:mint`, `/watch`, `/portfolio/:wallet`, `/wallet/:address`, `POST /swap`, `POST /rpc`). The panel's portfolio uses only the connected wallet's public address, which the app hands to the panel when you connect and clears when you disconnect. Inputs are validated, `/rpc` allows only read methods (`getSignatureStatuses`, `getBalance`, `getTokenAccountsByOwner`, `getBlockHeight`, `getLatestBlockhash`) and nothing is proxied by arbitrary path. Tests check that keys are never echoed.
 
 **Permissions**
 
@@ -162,6 +166,7 @@ Tests: `npm test` at the repo root runs the API and app suites. Kotlin gesture t
 
 - **No screen reading.** You paste the address; Peek does not see your chats.
 - **Plan-dependent fields.** Mint/freeze authority and holders come from CoinGecko's token info endpoint. If the API plan does not return them, the verdict lists them as missing rather than guessing.
+- **Portfolio needs CoinGecko's Analyst plan or higher** on the Peek API, and covers Solana only. The 24h $ move assumes the balance did not change during the day.
 - **Mainnet-only buys,** capped at $50 per trade. Buying needs a funded wallet; Fake Wallet can connect and sign but cannot buy.
 - **Copycat detection depends on CoinGecko's index.** A token CoinGecko has not indexed shows "CoinGecko does not know this token."
 

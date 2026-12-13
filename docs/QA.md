@@ -29,6 +29,15 @@ Device: ______  Android: ______  Build: ______  Date: ______
 | Tap outside closes; Back closes; swipe towards the edge closes | | | |
 | Buy $1 opens Peek's buy sheet for that token | | | |
 
+## Portfolio (panel, connected wallet)
+- [ ] With no wallet connected, the panel says to connect one in Peek
+- [ ] Total value matches the wallet's holdings in a block explorer, within a minute
+- [ ] Realised and unrealised PnL show, or "—" with "CoinGecko didn't return: PnL"
+- [ ] "What moved it today" lists up to three holdings, biggest $ move first, each with a 24h line; tapping one opens it in Peek
+- [ ] Recent trades open the transaction on Solscan
+- [ ] Disconnecting in Settings clears the portfolio from the panel
+- [ ] On a CoinGecko plan below Analyst, the panel says the plan does not cover wallet data
+
 ## States
 - [ ] Rotation: panel and handle stay usable
 - [ ] Dark only: panel and app stay dark when the system is in light mode; panel text readable over busy apps
