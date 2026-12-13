@@ -11,7 +11,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.graphics.PixelFormat
+import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.IBinder
@@ -101,16 +103,25 @@ class PeekEdgeService : Service() {
     val heightPx = dp(PeekPrefs.handleHeightDp(this))
     val screenH = resources.displayMetrics.heightPixels
     val savedY = PeekPrefs.handleY(this)
-    // 12dp x 96dp touch target with a slimmer visible bar, so touches elsewhere still reach the app below.
+    // A 24dp-wide touch target with a slim 5dp bar drawn at the screen edge, so touches elsewhere still reach the app below.
+    val bar = GradientDrawable().apply {
+      setColor(0xCCECEBE8.toInt()) // Graphite 100
+      cornerRadius = dp(3).toFloat()
+    }
+    val inset = dp(HANDLE_TOUCH_DP) - dp(5)
     val view = View(this).apply {
-      background = GradientDrawable().apply {
-        setColor(0xCCECEBE8.toInt()) // Graphite 100 handle
-        cornerRadius = dp(6).toFloat()
-      }
+      background = if (side == EdgeGesture.Side.RIGHT) InsetDrawable(bar, inset, 0, 0, 0) else InsetDrawable(bar, 0, 0, inset, 0)
       contentDescription = "Open Peek"
     }
+    // With gesture navigation, a swipe in from the edge is the system Back gesture. Exclude the handle's
+    // strip so the swipe reaches Peek (Android 10+; the system allows up to 200dp per edge).
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+      view.addOnLayoutChangeListener { v, l, t, r, b, _, _, _, _ ->
+        v.systemGestureExclusionRects = listOf(Rect(0, 0, r - l, b - t))
+      }
+    }
     val params = WindowManager.LayoutParams(
-      dp(12), heightPx,
+      dp(HANDLE_TOUCH_DP), heightPx,
       WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
       WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
       PixelFormat.TRANSLUCENT,
@@ -189,11 +200,13 @@ class PeekEdgeService : Service() {
     window.setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
     window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
     window.setBackgroundDrawable(view.windowBackground())
-    window.setGravity(Gravity.TOP or if (side == EdgeGesture.Side.RIGHT) Gravity.END else Gravity.START)
-    window.setLayout(dp(PANE_WIDTH_DP), paneHeight())
+    // Only as tall as its content (up to the screen height), centred on its side.
+    window.setGravity(Gravity.CENTER_VERTICAL or if (side == EdgeGesture.Side.RIGHT) Gravity.END else Gravity.START)
+    window.setLayout(dp(PANE_WIDTH_DP), WindowManager.LayoutParams.WRAP_CONTENT)
+    view.maxHeightPx = paneHeight()
     window.attributes = window.attributes.apply {
       x = dp(PANE_MARGIN_DP)
-      y = dp(PANE_MARGIN_DP)
+      y = 0
       softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
       windowAnimations = android.R.style.Animation_Dialog
     }
@@ -241,7 +254,8 @@ class PeekEdgeService : Service() {
   companion object {
     // How strongly what is under the panel is frosted, in pixels.
     const val BLUR_RADIUS_PX = 48
-    const val PANE_WIDTH_DP = 320
+    const val PANE_WIDTH_DP = 288
+    const val HANDLE_TOUCH_DP = 24
     const val PANE_MARGIN_DP = 10
     const val ACTION_STOP = "app.peek.edge.STOP"
     private const val CHANNEL = "peek_edge"

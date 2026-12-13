@@ -79,9 +79,18 @@ class EdgePanelView(
     background = glassLight()
     clipToOutline = true
     scroll.addView(panel, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-    addView(scroll, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-    panel.setPadding(dp(16), dp(28), dp(16), dp(16))
+    addView(scroll, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+    panel.setPadding(dp(14), dp(18), dp(14), dp(12))
     buildContent()
+  }
+
+  // The pane is only as tall as its content, up to this (set by PeekEdgeService); beyond that it scrolls.
+  var maxHeightPx = Int.MAX_VALUE
+
+  override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+    val size = MeasureSpec.getSize(heightMeasureSpec)
+    val cap = if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.UNSPECIFIED) maxHeightPx else min(size, maxHeightPx)
+    super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(cap, MeasureSpec.AT_MOST))
   }
 
   // ---- lifecycle -------------------------------------------------------------------------------
@@ -121,7 +130,7 @@ class EdgePanelView(
 
   private fun buildContent() {
     val header = row()
-    header.addView(text("Peek", 20f, cText, bold = true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+    header.addView(text("Peek", 18f, cText, bold = true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
     header.addView(smallButton("Close") { close() })
     panel.addView(header)
 
@@ -307,7 +316,7 @@ class EdgePanelView(
     text = s; textSize = 15f; setTextColor(color); fontFeatureSettings = "tnum"; maxLines = 1; ellipsize = TextUtils.TruncateAt.END
   }
 
-  private fun label(s: String) = text(s.uppercase(Locale.US), 12f, cMuted).apply { letterSpacing = 0.05f; setPadding(0, dp(16), 0, dp(6)) }
+  private fun label(s: String) = text(s.uppercase(Locale.US), 11f, cMuted).apply { letterSpacing = 0.05f; setPadding(0, dp(12), 0, dp(4)) }
 
   private fun link(s: String, onClick: () -> Unit) = text(s, 12f, cMuted).apply {
     paintFlags = paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG
@@ -331,7 +340,7 @@ class EdgePanelView(
       box(cSurface, cBorder)
     }
     stateListAnimator = null
-    minHeight = dp(46); minimumHeight = dp(46)
+    minHeight = dp(42); minimumHeight = dp(42)
     setOnClickListener { onClick() }
   }
 

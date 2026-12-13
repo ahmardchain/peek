@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
-
-vi.mock('@solana-mobile/mobile-wallet-adapter-protocol', () => ({ transact: vi.fn() }))
-
-import { fromBase64, normalizeMwaError, toAuthorization, toBase64 } from './mwa'
 import { walletError } from './errors'
+import { fromBase64, normalizeMwaError, toAuthorization, toBase64 } from './mwa'
+
+// vi.mock is hoisted above the imports.
+vi.mock('@solana-mobile/mobile-wallet-adapter-protocol', () => ({ transact: vi.fn() }))
 
 // The SKR mint: a real 32-byte address, so the base64 → base58 conversion is checked on known bytes.
 const SKR = 'SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3'
