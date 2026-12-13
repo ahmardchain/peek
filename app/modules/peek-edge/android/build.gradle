@@ -1,0 +1,27 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'app.peek.edge.module'
+version = '1.0.0'
+
+android {
+  namespace "app.peek.edge.module"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+  lintOptions {
+    abortOnError false
+  }
+  testOptions {
+    unitTests.returnDefaultValues = true
+  }
+}
+
+dependencies {
+  // Same OkHttp version React Native ships, so there is one copy in the APK.
+  implementation "com.squareup.okhttp3:okhttp:4.9.2"
+  testImplementation "junit:junit:4.13.2"
+}

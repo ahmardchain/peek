@@ -1,1 +1,170 @@
-# peek
+# Peek
+
+**Check and buy any Solana token without leaving the chat: swipe from the edge of your Seeker.**
+
+Peek is a native Android app for the Solana Seeker. A thin handle sits on the edge of your screen inside any app (Telegram, X, WhatsApp, your wallet). Swipe it and a panel slides out with your watchlist (SKR pinned first), a paste box that tells you in one tap whether a token is the real one or a copycat, and Buy buttons that open your own wallet to sign a real Jupiter swap on mainnet.
+
+<!-- TODO before submission: 20-second GIF of the swipe inside Telegram -->
+
+Built for the Long Tail hackathon (CoinGecko × Superteam), Seeker Mobile Apps track.
+
+---
+
+## Judges: start here
+
+**APK:** <!-- TODO: GitHub release link --> (release page of this repo)
+
+With **Fake Wallet** (no funds needed):
+
+1. Install the APK and open Peek.
+2. Tap **Connect wallet and sign in**. Approve the connection in Fake Wallet, then sign the "Sign in to Peek" message. This is the Mobile Wallet Adapter connect-and-sign flow; the signature is verified on the device.
+3. Tap **Allow "Display over other apps"**, enable Peek, come back, turn on the edge. Open any app and swipe left from the right edge (or tap the handle).
+4. Paste the real token below and see **Real**. Paste the copycat and see **Copycat** with "The real $BONK is DezX…B263".
+5. Tap **Buy $1**. Peek opens, checks the guardrails, and asks Jupiter for a quote. Fake Wallet has no mainnet funds, so the quote's simulation fails and Peek says so instead of sending anything.
+
+> Buying needs a funded mainnet wallet. The demo video shows a real $1 buy, with its Solscan link (see [docs/EVIDENCE.md](docs/EVIDENCE.md)).
+
+With a real wallet (Seed Vault, Phantom, Solflare) holding at least $2 of SOL, the full buy works.
+
+**Test addresses**
+
+| | Address | Checked |
+|---|---|---|
+| Real: BONK | `DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263` | 2026-12-13 (CoinGecko coin id `bonk`) |
+| Copycat | <!-- TODO: an unlisted Solana token using the BONK name, from CoinGecko pool search --> | |
+
+---
+
+## How CoinGecko API is used
+
+CoinGecko on-chain data decides every verdict and powers every price in Peek. All calls go through the Peek API (`server/`, a Vercel Function), which holds the key. The app and the native panel never call CoinGecko directly.
+
+| API route | CoinGecko endpoint | What it decides |
+|---|---|---|
+| `GET /check/:mint` | `/onchain/networks/solana/tokens/{mint}?include=top_pools` | Price, decimals, total liquidity, whether it is **listed on CoinGecko** (`coingecko_coin_id`), top pools with reserve, `pool_created_at` and 24h trades |
+| | `/onchain/networks/solana/tokens/{mint}/info` | Mint authority, freeze authority, holders |
+| | `/onchain/search/pools?query={symbol}&network=solana&include=base_token` | **Copycats**: every Solana token sharing the name or symbol, its liquidity, and whether it is listed |
+| `GET /watch?mints=` | `/onchain/simple/networks/solana/token_price/{mints}?include_24hr_price_change=true&include_total_reserve_in_usd=true` | Watchlist price, 24h change and liquidity, in one call |
+
+The API uses `pro-api.coingecko.com` with `x-cg-pro-api-key` when `COINGECKO_PLAN=pro` (Analyst and above), otherwise `api.coingecko.com` with `x-cg-demo-api-key`. Responses are cached on Vercel's CDN for 20–30 seconds (`s-maxage`). If an endpoint fails or the plan does not cover it, the result lists it under `missing` and the verdict says exactly what is missing; nothing is filled in.
+
+"Data by CoinGecko", linked to coingecko.com, is shown on every screen and on the panel.
+
+### Verdicts
+
+The verdict logic is one pure function, [`app/src/verdict/verdict.ts`](app/src/verdict/verdict.ts), unit-tested in [`verdict.test.ts`](app/src/verdict/verdict.test.ts). The API runs the same function (bundled in at build time) so the native panel and the app always agree. Thresholds live in [`thresholds.ts`](app/src/verdict/thresholds.ts):
+
+| Verdict | Rule |
+|---|---|
+| **Copycat** | Not listed on CoinGecko, and another Solana token with the same symbol or name is listed, or has more than 10× its liquidity |
+| **Real** | Listed on CoinGecko and at least $100k of liquidity |
+| **Risky** | Two or more of: liquidity under $10k; top pool under 24 hours old; mint authority not renounced; freeze authority set; under 50 trades in the top pool in 24h |
+| **Unknown** | None of the above, with the reason (for example "Not listed on CoinGecko", or which data is missing) |
+
+Precedence is Copycat, Real, Risky, Unknown. For a Real token, mint and freeze authority are shown as notes (USDC has both).
+
+---
+
+## How Solana Mobile is used
+
+- **Mobile Wallet Adapter via Seeker Connect** (`@solana-mobile/seeker-connect-react-native`, from the official `expo-kit-minimal` template). It connects to the Seeker's own wallet, or any MWA wallet such as Fake Wallet, Phantom or Solflare.
+  - `authorize`: connect, in onboarding and before buying.
+  - `signMessages`: "Sign in to Peek". Peek verifies the Ed25519 signature on the device before marking the wallet signed in ([`app/src/wallet/session.ts`](app/src/wallet/session.ts)).
+  - `signAndSendTransactions`: every buy. Peek passes the transaction bytes to the wallet unchanged, and the wallet signs **and sends** it ([`components/seeker-wallet-provider.tsx`](app/components/seeker-wallet-provider.tsx), `signAndSendRaw`).
+- **Why sign-and-send instead of sign-only:** `signAndSendTransactions` is the mandatory MWA method and sign-only is deprecated. The wallet stays in control of what reaches the network, and Peek never handles a signed transaction.
+- **Seeker Genesis Token:** `@solana-mobile/skr-genesis-token` (`hasSeekerGenesisToken`, which verifies group membership in `GT22s89nU4iWFkNXj1Bw6uYhJJWDRPpShHt4Bk8f99Te`) runs in the Peek API on mainnet. Together with the sign-in signature, a wallet that holds one shows **Seeker verified**.
+- **.skr names:** `@solana-mobile/skr-domain` (`getPrimarySkrDomain`, then `getSkrDomains`, which uses `getProgramAccounts` and so runs in the Peek API). A primary name replaces the address; a non-primary name is shown next to the short address, as Solana Mobile's docs advise.
+- **SKR:** pinned first in the watchlist and the panel (mint `SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3`, checked against Solana Mobile's SKR docs and CoinGecko on 2026-12-13). **Stack SKR $1 / $5** buys it through the same guarded flow, and **SKR can be the token you pay with** in the buy sheet.
+
+## Jupiter
+
+Swaps use Jupiter **Swap API V2 `/swap/v2/build`** (the Router path), from the Peek API with `x-api-key`. Jupiter documents `/build` as the path for transactions you send yourself. `/order` transactions are landed by Jupiter's `/execute`, which would need sign-only, so Peek does not use them. The API assembles Jupiter's instructions and lookup tables into an unsigned v0 transaction, simulates it to set the compute-unit limit (1.2× the units used), and returns the bytes. If simulation fails (for example an unfunded wallet), the quote is shown with no transaction and the buy is blocked.
+
+**Guardrails, checked before the wallet opens** ([`app/src/buy/guardrails.ts`](app/src/buy/guardrails.ts)). Each is a hard block with the reason shown:
+
+- the verdict is Copycat (only "Check the real one" is offered);
+- the amount is over the per-trade cap ($5 by default, adjustable up to $50);
+- price impact is above 3%;
+- liquidity is under $10k, or unknown;
+- the quote is older than 20 seconds (re-quote);
+- the swap failed in simulation.
+
+After the wallet sends, Peek polls `getSignatureStatuses` until the transaction is confirmed, fails, or its blockhash expires, then shows a Solscan link and the new token balance. Real buys are recorded locally for the Activity list. Mainnet only.
+
+## Why it only makes sense on a phone
+
+The whole product is an overlay across other apps. Tokens show up in chats on your phone, and Peek lives on the edge of that screen. You check, decide and sign with the wallet in your hand, without leaving the conversation.
+
+## Architecture
+
+```
+ Telegram / X / any app
+ ┌────────────────────────┐
+ │                    ▐   │  edge handle (TYPE_APPLICATION_OVERLAY)
+ │   ┌───────────────┐    │
+ │   │ Peek panel    │    │  native Kotlin Views: watchlist, paste + check, verdict
+ │   └──────┬────────┘    │
+ └──────────┼─────────────┘
+            │ OkHttp                          peek://buy?mint=…&usd=5
+            │                                        │
+            ▼                                        ▼
+ ┌──────────────────────┐   fetch    ┌─────────────────────────────┐
+ │ Peek API             │◀──────────│ Peek app (Expo, React Native)│
+ │ (Vercel Function)    │           │ onboarding, token, buy        │
+ │ keys live here only  │           └──────────────┬──────────────┘
+ └──┬────────┬───────┬──┘                          │ Mobile Wallet Adapter
+    │        │       │                             ▼ (Seeker Connect)
+ CoinGecko  Jupiter  Solana RPC              Seed Vault / any MWA wallet
+ on-chain   /build   simulate, SGT, .skr,    signMessages,
+ API                 allow-listed /rpc       signAndSendTransactions
+```
+
+**No key in the APK.** CoinGecko, Jupiter and RPC credentials exist only as Vercel environment variables. The API serves six fixed routes (`/health`, `/check/:mint`, `/watch`, `/wallet/:address`, `POST /swap`, `POST /rpc`). Inputs are validated, `/rpc` allows only read methods (`getSignatureStatuses`, `getBalance`, `getTokenAccountsByOwner`, `getBlockHeight`, `getLatestBlockhash`) and nothing is proxied by arbitrary path. Tests check that keys are never echoed.
+
+**Permissions**
+
+| Permission | Why |
+|---|---|
+| `SYSTEM_ALERT_WINDOW` | Draw the edge handle and panel over other apps |
+| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` | Keep the edge alive while you use other apps, with an ongoing "Peek is on the edge" notification and a Stop action |
+| `POST_NOTIFICATIONS` | Show that notification (Android 13+) |
+| `INTERNET` | Reach the Peek API |
+| `VIBRATE` | Haptic tick when the panel opens |
+
+Peek has **no Accessibility service and never reads the screen**. It only sees what you paste or type into the panel.
+
+## Screenshots
+
+<!-- TODO: 2–4 screenshots: panel over Telegram, Copycat verdict, buy confirm, Home -->
+
+## Setup
+
+Requirements: Node 22+, Android SDK (compileSdk 36), a device or emulator, and a [Vercel](https://vercel.com) account for the API.
+
+```bash
+npm --prefix server install
+cp server/.env.example server/.env.local       # fill in COINGECKO_API_KEY, JUPITER_API_KEY, SOLANA_RPC_URL
+npm --prefix server run dev                    # bundles, then vercel dev on :3000
+```
+
+```bash
+cd app
+npm install
+cp .env.example .env    # EXPO_PUBLIC_PEEK_API_URL=http://10.0.2.2:3000 for an emulator
+npx expo run:android    # development build; Expo Go cannot load the native edge module
+```
+
+Deploy the API: create a Vercel project with **Root Directory `server`**, keep "Include files outside the Root Directory" on (the build bundles in `app/src/verdict`), add the three variables from `server/.env.example`, and deploy. Add a rate-limit rule in Vercel Firewall for the project.
+
+Tests: `npm test` at the repo root runs the API and app suites. Kotlin gesture tests: `cd app/android && ./gradlew :peek-edge:testDebugUnitTest` after a prebuild.
+
+## Limits, said honestly
+
+- **No screen reading.** You paste the address; Peek does not see your chats.
+- **Plan-dependent fields.** Mint/freeze authority and holders come from CoinGecko's token info endpoint. If the API plan does not return them, the verdict lists them as missing rather than guessing.
+- **Mainnet-only buys,** capped at $50 per trade. Buying needs a funded wallet; Fake Wallet can connect and sign but cannot buy.
+- **Copycat detection depends on CoinGecko's index.** A token CoinGecko has not indexed shows "CoinGecko does not know this token."
+
+## Licences
+
+App template: Solana Mobile `expo-kit-minimal` (Apache 2.0, see `app/LICENSE`). Data by [CoinGecko](https://www.coingecko.com). Swaps routed by [Jupiter](https://jup.ag).
