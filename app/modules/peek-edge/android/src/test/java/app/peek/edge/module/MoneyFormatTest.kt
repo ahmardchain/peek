@@ -9,5 +9,7 @@ class MoneyFormatTest {
   @Test fun dustIsUnderACent() = assertEquals("<$0.01", EdgePanelView.fmtMoney(0.0031))
   @Test fun signedGain() = assertEquals("+$42.58", EdgePanelView.fmtSignedMoney(42.58))
   @Test fun signedLoss() = assertEquals("−$37.14", EdgePanelView.fmtSignedMoney(-37.14))
-  @Test fun tinyMoveIsFlat() = assertEquals("±$0.00", EdgePanelView.fmtSignedMoney(-0.0004))
+  @Test fun tinyMoveKeepsDirection() = assertEquals("−<$0.01", EdgePanelView.fmtSignedMoney(-0.0004))
+  @Test fun tinyGainKeepsDirection() = assertEquals("+<$0.01", EdgePanelView.fmtSignedMoney(0.003))
+  @Test fun noMoveIsFlat() = assertEquals("±$0.00", EdgePanelView.fmtSignedMoney(0.0))
 }

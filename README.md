@@ -2,7 +2,7 @@
 
 **Check and buy any Solana token without leaving the chat: swipe from the edge of your Seeker.**
 
-Peek is a native Android app for the Solana Seeker. A thin handle sits on the edge of your screen inside any app (Telegram, X, WhatsApp, your wallet). Swipe it and a panel slides out with your portfolio (what your holdings are worth, what moved them today, realised and unrealised PnL, recent trades), your watchlist (SKR pinned first), a paste box that tells you in one tap whether a token is the real one or a copycat, and Buy buttons that open your own wallet to sign a real Jupiter swap on mainnet. The app itself has the same portfolio on a Portfolio screen, with every holding listed.
+Peek is a native Android app for the Solana Seeker. A thin handle sits on the edge of your screen inside any app (Telegram, X, WhatsApp, your wallet). Swipe it and a panel slides out with your portfolio (what your holdings are worth, your five biggest tokens with their unrealised PnL, what moved them today with a 24h price line, realised and unrealised PnL, recent trades), your watchlist (SKR pinned first), a paste box that tells you in one tap whether a token is the real one or a copycat, and Buy buttons that open your own wallet to sign a real Jupiter swap on mainnet. The app itself has the same portfolio on a Portfolio screen, with every holding listed.
 
 <!-- TODO before submission: 20-second GIF of the swipe inside Telegram -->
 

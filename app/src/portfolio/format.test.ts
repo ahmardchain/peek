@@ -9,7 +9,11 @@ describe('portfolio formatting', () => {
     expect(fmtSignedMoney(42.58)).toBe('+$42.58')
     expect(fmtSignedMoney(-37.14)).toBe('−$37.14')
   })
-  it('shows a move that rounds to nothing as flat', () => expect(fmtSignedMoney(-0.0004)).toBe('±$0.00'))
+  it('shows a sub-cent move with its direction', () => {
+    expect(fmtSignedMoney(-0.0004)).toBe('−<$0.01')
+    expect(fmtSignedMoney(0.003)).toBe('+<$0.01')
+  })
+  it('shows no move as flat', () => expect(fmtSignedMoney(0)).toBe('±$0.00'))
   it('says how long ago', () => {
     const now = Date.parse('2026-12-13T12:00:00Z')
     expect(timeAgo('2026-12-13T11:55:00Z', now)).toBe('5m')

@@ -8,7 +8,9 @@ export function fmtMoney(n: number): string {
 
 // "+$12.34" / "−$3.25" (a real minus sign); "±$0.00" when the move rounds to nothing.
 export function fmtSignedMoney(n: number): string {
-  if (Math.abs(n) < 0.005) return '±$0.00'
+  if (n === 0) return '±$0.00'
+  // A real move that rounds to nothing still shows its direction.
+  if (Math.abs(n) < 0.005) return `${n < 0 ? '−' : '+'}<$0.01`
   return `${n < 0 ? '−' : '+'}$${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 }
 
