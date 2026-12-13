@@ -35,6 +35,7 @@ Device: ______  Android: ______  Build: ______  Date: ______
 - [ ] Realised and unrealised PnL show, or "—" with "CoinGecko didn't return: PnL"
 - [ ] "What moved it today" lists up to three holdings, biggest $ move first, each with a 24h line; tapping one opens it in Peek
 - [ ] Recent trades open the transaction on Solscan
+- [ ] A holding worth more than its pools' liquidity is listed under "Not counted" and is not in the total
 - [ ] Disconnecting in Settings clears the portfolio from the panel
 - [ ] On a CoinGecko plan below Analyst, the panel says the plan does not cover wallet data
 

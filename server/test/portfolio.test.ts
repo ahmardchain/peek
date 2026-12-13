@@ -16,6 +16,7 @@ const balances = {
         { network: 'solana', address: 'native', token_type: 'native', symbol: 'sol', name: 'Solana', decimals: 9, balance: '1.5', price_usd: '100', value_usd: '150', h24_price_change_percentage: '25' },
         { network: 'solana', address: SKR, token_type: 'spl', symbol: 'SKR', name: 'Seeker', decimals: 6, balance: null, balance_raw: '100000000', price_usd: '1', value_usd: '100', h24_price_change_percentage: '-20' },
         { network: 'solana', address: BONK, token_type: 'spl', symbol: 'BONK', name: 'Bonk', decimals: 5, balance: '50', price_usd: '1', value_usd: '50', h24_price_change_percentage: null },
+        { network: 'solana', address: 'FakeEth1111111111111111111111111111111111111', token_type: 'spl', symbol: 'ETH', name: 'Ethereum', decimals: 8, balance: '1000000', price_usd: '17', value_usd: '17000000', h24_price_change_percentage: '50', total_reserve_in_usd: '2000' },
       ],
     },
   },
@@ -54,7 +55,7 @@ describe('portfolio mapping', () => {
 
   it('maps holdings, joins per-token PnL and uses the wSOL mint for native SOL', () => {
     const h = mapHoldings(balances, pnl)
-    expect(h.map((x) => x.mint)).toEqual([WSOL, SKR, BONK])
+    expect(h.map((x) => x.mint).slice(0, 3)).toEqual([WSOL, SKR, BONK])
     expect(h[0]).toMatchObject({ symbol: 'SOL', balance: 1.5, realizedPnlUsd: 10, unrealizedPnlUsd: null, avgBuyPriceUsd: 80 })
     expect(h[1]).toMatchObject({ balance: 100, realizedPnlUsd: 2, unrealizedPnlUsd: -1 })
     expect(h[2]).toMatchObject({ change24hUsd: null, realizedPnlUsd: null })
@@ -65,6 +66,13 @@ describe('portfolio mapping', () => {
       const stats = { data: { attributes: { token_stats: [{ network: 'solana', address, symbol: 'SOL', realized_pnl_usd: '7' }] } } }
       expect(mapHoldings(balances, stats)[0].realizedPnlUsd, address).toBe(7)
     }
+  })
+
+  it('flags a holding worth more than its pools hold, and keeps it out of the movers', () => {
+    const h = mapHoldings(balances, pnl)
+    expect(h[3]).toMatchObject({ symbol: 'ETH', overLiquidity: true })
+    expect(h[0].overLiquidity).toBe(false)
+    expect(pickMovers(h).map((m) => m.symbol)).not.toContain('ETH')
   })
 
   it('leaves PnL empty, not zero, when the PnL call failed', () => {
@@ -101,7 +109,8 @@ describe('portfolio()', () => {
 
   it('combines balances, PnL, trades and price lines', async () => {
     const p = await portfolio(env, WALLET, fetcher({ '/balances': balances, '/pnl': pnl, '/trades': trades, '/ohlcv/': ohlcv }))
-    expect(p.totalValueUsd).toBe(300)
+    expect(p.totalValueUsd).toBe(300) // the $17M "ETH" priced above its $2k of liquidity is left out
+    expect(p.leftOut).toEqual(['ETH'])
     expect(p.change24hUsd).toBeCloseTo(5) // +30 (SOL) − 25 (SKR); BONK has no 24h change
     expect(p.change24hPct).toBeCloseTo((5 / 295) * 100)
     expect(p.realizedPnlUsd).toBe(12.5)

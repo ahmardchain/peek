@@ -13,8 +13,7 @@ export const WSOL = 'So11111111111111111111111111111111111111112'
 const MAX_HOLDINGS = 20
 const MAX_TRADES = 5
 const MOVERS = 3
-// Airdropped spam tokens often carry a made-up price on a tiny pool, which would inflate the total.
-// Count only tokens whose pools hold at least this much liquidity (CoinGecko's reserve_in_usd_min filter).
+// Skip dust tokens whose pools hold almost nothing (CoinGecko's reserve_in_usd_min filter).
 export const MIN_RESERVE_USD = 1000
 
 export interface Holding {
@@ -30,6 +29,9 @@ export interface Holding {
   realizedPnlUsd: number | null
   unrealizedPnlUsd: number | null
   avgBuyPriceUsd: number | null
+  // Worth more than all the liquidity in the token's pools, so the price can't be realised.
+  // Shown, but left out of the total and the movers.
+  overLiquidity: boolean
 }
 
 export interface Mover {
@@ -60,6 +62,8 @@ export interface Portfolio {
   unrealizedPnlUsd: number | null
   holdings: Holding[]
   movers: Mover[]
+  // Symbols of holdings left out of the total because they are worth more than their pools' liquidity.
+  leftOut: string[]
   trades: Trade[]
   // Parts CoinGecko did not return; the panel says so instead of showing a number.
   missing: string[]
@@ -94,6 +98,7 @@ export function mapHoldings(balancesBody: Json, pnlBody: Json | null): Holding[]
       const raw = num(b.balance_raw)
       const balance = num(b.balance) ?? (raw != null && decimals != null ? raw / 10 ** decimals : null)
       const valueUsd = num(b.value_usd)
+      const reserve = num(b.total_reserve_in_usd)
       const pct = num(b.h24_price_change_percentage)
       const s = stats.get(mint) ?? (b.token_type === 'native' ? nativeStats(stats) : undefined)
       return {
@@ -108,13 +113,14 @@ export function mapHoldings(balancesBody: Json, pnlBody: Json | null): Holding[]
         realizedPnlUsd: s ? num(s.realized_pnl_usd) : null,
         unrealizedPnlUsd: s ? num(s.unrealized_pnl_usd) : null,
         avgBuyPriceUsd: s ? num(s.average_buy_price_usd) : null,
+        overLiquidity: valueUsd != null && reserve != null && valueUsd > reserve,
       }
     })
 }
 
 export function pickMovers(holdings: Holding[], n = MOVERS): Omit<Mover, 'spark'>[] {
   return holdings
-    .filter((h) => h.change24hUsd != null && h.change24hUsd !== 0)
+    .filter((h) => !h.overLiquidity && h.change24hUsd != null && h.change24hUsd !== 0)
     .sort((a, b) => Math.abs(b.change24hUsd!) - Math.abs(a.change24hUsd!))
     .slice(0, n)
     .map((h) => ({ mint: h.mint, symbol: h.symbol, change24hUsd: h.change24hUsd!, change24hPct: h.change24hPct }))
@@ -190,9 +196,10 @@ export async function portfolio(env: Env, wallet: string, fetcher: typeof fetch 
   })
   if (sparks.some((s) => s.status === 'rejected')) missing.push('price lines')
 
-  const attrs = balRes.value?.data?.attributes ?? {}
-  const totalValueUsd = num(attrs.total_value_usd) ?? sum(holdings.map((h) => h.valueUsd))
-  const change24hUsd = sum(holdings.map((h) => h.change24hUsd))
+  // Our own sum rather than CoinGecko's total_value_usd, so holdings priced above their liquidity are left out.
+  const counted = holdings.filter((h) => !h.overLiquidity)
+  const totalValueUsd = sum(counted.map((h) => h.valueUsd))
+  const change24hUsd = sum(counted.map((h) => h.change24hUsd))
   const before = totalValueUsd != null && change24hUsd != null ? totalValueUsd - change24hUsd : null
   const p = pnlBody?.data?.attributes ?? null
 
@@ -205,6 +212,7 @@ export async function portfolio(env: Env, wallet: string, fetcher: typeof fetch 
     unrealizedPnlUsd: p ? num(p.total_unrealized_pnl_usd) : null,
     holdings,
     movers,
+    leftOut: holdings.filter((h) => h.overLiquidity).map((h) => h.symbol),
     trades,
     missing,
   }

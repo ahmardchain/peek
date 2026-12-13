@@ -254,6 +254,11 @@ class EdgePanelView(
       }
     }
 
+    val leftOut = p.optJSONArray("leftOut")?.let { arr -> (0 until arr.length()).map { arr.getString(it) } } ?: emptyList()
+    if (leftOut.isNotEmpty()) {
+      portfolioBox.addView(text("Not counted: ${leftOut.joinToString(", ")} (worth more than all its pool liquidity).", 12f, cMuted).apply { setPadding(0, dp(4), 0, 0) })
+    }
+
     if (missing.isNotEmpty()) {
       val names = missing.joinToString(", ") { when (it) { "pnl" -> "PnL"; "trades" -> "trades"; else -> it } }
       portfolioBox.addView(text("CoinGecko didn't return: $names.", 12f, cMuted).apply { setPadding(0, dp(4), 0, 0) })

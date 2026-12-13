@@ -166,7 +166,7 @@ Tests: `npm test` at the repo root runs the API and app suites. Kotlin gesture t
 
 - **No screen reading.** You paste the address; Peek does not see your chats.
 - **Plan-dependent fields.** Mint/freeze authority and holders come from CoinGecko's token info endpoint. If the API plan does not return them, the verdict lists them as missing rather than guessing.
-- **Portfolio needs CoinGecko's Analyst plan or higher** on the Peek API, and covers Solana only. The 24h $ move assumes the balance did not change during the day. Tokens whose pools hold under $1,000 of liquidity are left out, so airdropped spam with a made-up price doesn't inflate the total.
+- **Portfolio needs CoinGecko's Analyst plan or higher** on the Peek API, and covers Solana only. The 24h $ move assumes the balance did not change during the day. Tokens whose pools hold under $1,000 are skipped, and a holding worth more than all the liquidity in its token's pools is shown as "Not counted" and left out of the total and the movers, since that price can't be realised.
 - **Mainnet-only buys,** capped at $50 per trade. Buying needs a funded wallet; Fake Wallet can connect and sign but cannot buy.
 - **Copycat detection depends on CoinGecko's index.** A token CoinGecko has not indexed shows "CoinGecko does not know this token."
 
