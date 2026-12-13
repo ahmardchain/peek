@@ -1,0 +1,8 @@
+{
+  "name": "peek-monorepo",
+  "private": true,
+  "scripts": {
+    "test": "npm --prefix server test && npm --prefix app test",
+    "typecheck": "npm --prefix server run typecheck && cd app && npx tsc --noEmit"
+  }
+}

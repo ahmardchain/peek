@@ -1,0 +1,43 @@
+# Manual QA checklist
+
+Run on a real Android device (Seeker if possible) with the release APK. Tick each line and note the device and Android version.
+
+Device: ______  Android: ______  Build: ______  Date: ______
+
+## Onboarding and wallet
+- [ ] Fresh install: Connect wallet and sign in works with Fake Wallet
+- [ ] Declining the connection or signature shows an error and nothing breaks
+- [ ] With a wallet holding a Seeker Genesis Token: "Seeker verified" shows on Home
+- [ ] With a .skr primary name: the name shows instead of the address
+
+## Overlay permission and service
+- [ ] "Allow Display over other apps" opens the system screen; returning updates the state
+- [ ] The edge turns on; the "Peek is on the edge" notification appears
+- [ ] Notification **Stop** removes the handle and the notification
+- [ ] Home switch turns the edge off and on
+
+## Edge handle and panel (repeat in each app)
+| | Telegram | X | WhatsApp |
+|---|---|---|---|
+| Handle visible, app below still scrolls and taps normally | | | |
+| Swipe in opens the panel within ~200ms, haptic tick | | | |
+| Tap on the handle opens the panel | | | |
+| Drag the handle vertically; position kept after reopening | | | |
+| Paste reads the clipboard and checks | | | |
+| Keyboard opens in the paste field | | | |
+| Tap outside closes; Back closes; swipe towards the edge closes | | | |
+| Buy $1 opens Peek's buy sheet for that token | | | |
+
+## States
+- [ ] Rotation: panel and handle stay usable
+- [ ] Dark mode and light mode: panel and app readable
+- [ ] Airplane mode: panel shows "Couldn't load", no numbers
+- [ ] Left-edge setting moves the handle and mirrors the gestures
+
+## Buy (funded test wallet, $1 only)
+- [ ] Copycat: buy is blocked with the reason
+- [ ] $1 of a Real token: quote, confirm sheet, wallet opens, signs and sends, success card with Solscan link
+- [ ] Activity lists the trade
+- [ ] Stack SKR $1 works
+- [ ] Pay with SKR works
+- [ ] Waiting more than 20s before signing forces a re-quote
