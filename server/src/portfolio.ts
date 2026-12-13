@@ -68,6 +68,14 @@ export function priceMoveUsd(valueUsd: number | null, pct: number | null): numbe
   return valueUsd - valueUsd / (1 + pct / 100)
 }
 
+// CoinGecko's docs don't say which address native SOL has in PnL token_stats, so accept every form
+// it could take: the wrapped-SOL mint, the System Program id, or a solana entry with symbol SOL.
+const SYSTEM_PROGRAM = '11111111111111111111111111111111'
+function nativeStats(stats: Map<string, Json>): Json | undefined {
+  return stats.get(WSOL) ?? stats.get(SYSTEM_PROGRAM) ?? stats.get('native') ??
+    [...stats.values()].find((s) => String(s?.symbol ?? '').toUpperCase() === 'SOL')
+}
+
 export function mapHoldings(balancesBody: Json, pnlBody: Json | null): Holding[] {
   const balances: Json[] = balancesBody?.data?.attributes?.balances ?? []
   const stats = new Map<string, Json>()
@@ -84,7 +92,7 @@ export function mapHoldings(balancesBody: Json, pnlBody: Json | null): Holding[]
       const balance = num(b.balance) ?? (raw != null && decimals != null ? raw / 10 ** decimals : null)
       const valueUsd = num(b.value_usd)
       const pct = num(b.h24_price_change_percentage)
-      const s = stats.get(mint) ?? (b.token_type === 'native' ? stats.get(WSOL) : undefined)
+      const s = stats.get(mint) ?? (b.token_type === 'native' ? nativeStats(stats) : undefined)
       return {
         mint: b.token_type === 'native' ? WSOL : mint,
         symbol: String(b.symbol ?? '').toUpperCase() || mint.slice(0, 4),

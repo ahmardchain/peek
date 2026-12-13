@@ -60,6 +60,13 @@ describe('portfolio mapping', () => {
     expect(h[2]).toMatchObject({ change24hUsd: null, realizedPnlUsd: null })
   })
 
+  it('finds native SOL PnL whichever address CoinGecko uses for it', () => {
+    for (const address of ['11111111111111111111111111111111', 'native', 'whatever-it-is']) {
+      const stats = { data: { attributes: { token_stats: [{ network: 'solana', address, symbol: 'SOL', realized_pnl_usd: '7' }] } } }
+      expect(mapHoldings(balances, stats)[0].realizedPnlUsd, address).toBe(7)
+    }
+  })
+
   it('leaves PnL empty, not zero, when the PnL call failed', () => {
     expect(mapHoldings(balances, null)[1].realizedPnlUsd).toBeNull()
   })
