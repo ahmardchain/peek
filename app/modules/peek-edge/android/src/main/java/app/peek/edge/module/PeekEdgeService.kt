@@ -57,9 +57,9 @@ class PeekEdgeService : Service() {
   }
 
   override fun onDestroy() {
+    running = false
     closePanel()
     removeHandle()
-    running = false
     super.onDestroy()
   }
 
@@ -150,7 +150,8 @@ class PeekEdgeService : Service() {
             wm.updateViewLayout(v, params)
           } else if (action == EdgeGesture.Action.OPEN && kotlin.math.abs(dxDp) >= EdgeGesture.TAP_SLOP_DP) {
             // Open as soon as the swipe passes the threshold; taps are handled on ACTION_UP.
-            openPanel()
+            dragging = false
+            v.post { openPanel() }
           }
         }
         MotionEvent.ACTION_UP -> {
@@ -158,7 +159,7 @@ class PeekEdgeService : Service() {
             PeekPrefs.setHandleY(this, params.y)
           } else {
             val action = EdgeGesture.classifyHandle((e.rawX - downX) / density, (e.rawY - downY) / density, e.eventTime - downT, side)
-            if (action == EdgeGesture.Action.OPEN) openPanel()
+            if (action == EdgeGesture.Action.OPEN) v.post { openPanel() }
           }
         }
       }
@@ -177,7 +178,13 @@ class PeekEdgeService : Service() {
   // ---- panel -----------------------------------------------------------------------------------
 
   private fun openPanel() {
-    if (panel != null) return
+    // A panel that is no longer on screen (closed some way we did not see) must not block the next open.
+    if (panel != null && panelDialog?.isShowing == true) return
+    resetPanel()
+    runCatching { showPanel() }.onFailure { resetPanel() }
+  }
+
+  private fun showPanel() {
     // Clear liquid glass: the panel gets its own pane-sized window whose background blur frosts only
     // what is under the pane (Android 12+, and not in battery saver). Without blur the tint is nearly opaque.
     val blur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && wm.isCrossWindowBlurEnabled
@@ -196,6 +203,8 @@ class PeekEdgeService : Service() {
     dialog.setContentView(view)
     dialog.setCanceledOnTouchOutside(true)
     dialog.setOnCancelListener { closePanel() }
+    // However the window goes away (cancel, dismiss, system), forget it and bring the handle back.
+    dialog.setOnDismissListener { if (panelDialog === dialog) resetPanel() }
     val window = dialog.window ?: return
     window.setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
     window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
@@ -211,10 +220,12 @@ class PeekEdgeService : Service() {
       windowAnimations = android.R.style.Animation_Dialog
     }
     if (blur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) window.setBackgroundBlurRadius(BLUR_RADIUS_PX)
-    runCatching { dialog.show() }.onFailure { return }
+    dialog.show()
     panel = view
     panelDialog = dialog
-    handle?.visibility = View.GONE
+    // Take the handle window away while the panel is up; a fresh one is added when it closes, so no
+    // touch or gesture state from this swipe can carry over to the next one.
+    removeHandle()
     view.open()
   }
 
@@ -232,10 +243,14 @@ class PeekEdgeService : Service() {
 
   private fun closePanel() {
     val dialog = panelDialog
+    resetPanel()
+    if (dialog?.isShowing == true) runCatching { dialog.dismiss() }
+  }
+
+  private fun resetPanel() {
     panelDialog = null
     panel = null
-    if (dialog?.isShowing == true) runCatching { dialog.dismiss() }
-    handle?.visibility = View.VISIBLE
+    if (running && handle == null) runCatching { addHandle() }
   }
 
   // Wallet actions run in the React Native app via deep links (peek://buy?mint=...&usd=5).
