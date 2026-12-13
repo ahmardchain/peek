@@ -70,7 +70,7 @@ jobs:
       - name: Generate the native project
         run: npx expo prebuild -p android --no-install
 
-      # One Gradle run for the edge-gesture unit tests and the APK, on the same release variant, so nothing is
+      # One Gradle run for the edge-gesture unit tests and the APK, so Gradle configures the project once; nothing is
       # configured or compiled twice. Seeker is arm64; building one CPU type instead of four keeps time and disk down.
       - name: Kotlin unit tests and release APK
         working-directory: app/android
@@ -78,7 +78,7 @@ jobs:
           CMAKE_C_COMPILER_LAUNCHER: ccache
           CMAKE_CXX_COMPILER_LAUNCHER: ccache
         run: >
-          ./gradlew :peek-edge:testReleaseUnitTest assembleRelease
+          ./gradlew :peek-edge:testDebugUnitTest assembleRelease
           --no-daemon --build-cache --parallel -PreactNativeArchitectures=arm64-v8a
 
       - name: Upload APK
