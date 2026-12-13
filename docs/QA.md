@@ -28,6 +28,7 @@ Device: ______  Android: ______  Build: ______  Date: ______
 | Keyboard opens in the paste field | | | |
 | Tap outside closes; Back closes; swipe towards the edge closes | | | |
 | Buy $1 opens Peek's buy sheet for that token | | | |
+- [ ] Logos: the panel's watchlist, check card and "What moved it today" rows show token logos; a token without one shows its first letter
 
 ## Portfolio (panel, connected wallet)
 - [ ] With no wallet connected, the panel says to connect one in Peek

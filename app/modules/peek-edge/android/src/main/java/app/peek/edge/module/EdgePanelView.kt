@@ -223,7 +223,8 @@ class EdgePanelView(
         val m = movers.getJSONObject(i)
         val usd = m.optNullableDouble("change24hUsd")
         val line = row().apply { minimumHeight = dp(36); gravity = Gravity.CENTER_VERTICAL }
-        line.addView(text(m.optString("symbol"), 14f, cText, bold = true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        line.addView(logo(m.getString("mint"), m.optString("symbol"), size = 22), logoParams(22))
+        line.addView(text(m.optString("symbol"), 14f, cText, bold = true).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         val spark = m.optJSONArray("spark")
         if (spark != null && spark.length() >= 2) {
           val values = (0 until spark.length()).map { spark.getDouble(it) }
@@ -302,7 +303,8 @@ class EdgePanelView(
     for (item in items) {
       val r = byMint[item.mint]
       val line = row().apply { minimumHeight = dp(40); gravity = Gravity.CENTER_VERTICAL }
-      line.addView(text(item.symbol, 15f, cText, bold = true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+      line.addView(logo(item.mint, item.symbol), logoParams())
+      line.addView(text(item.symbol, 15f, cText, bold = true).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
       line.addView(num(fmtPrice(r?.optNullableDouble("priceUsd")), cText))
       val ch = r?.optNullableDouble("change24hPct")
       line.addView(num(fmtPct(ch), if (ch == null) cMuted else if (ch >= 0) VERDICT_REAL else VERDICT_COPYCAT).apply { minWidth = dp(64); gravity = Gravity.END })
@@ -355,6 +357,10 @@ class EdgePanelView(
       setPadding(dp(12), dp(12), dp(12), dp(12))
     }
     val top = row().apply { gravity = Gravity.CENTER_VERTICAL }
+    // /check already says whether there's a logo; remember that answer either way.
+    val imageUrl = c.optNullableString("imageUrl")
+    if (imageUrl == null) TokenLogos.remember(context, mint, null)
+    top.addView(logo(mint, symbol ?: "?", imageUrl, size = 28), logoParams(28))
     top.addView(text(symbol?.let { "$" + it.uppercase(Locale.US) } ?: shortMint(mint), 17f, cText, bold = true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
     top.addView(chip(label))
     card.addView(top)
@@ -402,6 +408,15 @@ class EdgePanelView(
   private fun px2dp(px: Float) = px / resources.displayMetrics.density
   private fun weight() = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
   private fun spacer(w: Int) = View(context).apply { layoutParams = LinearLayout.LayoutParams(dp(w), 1) }
+  // A round logo that fills in when the image arrives; the first letter shows until then.
+  private fun logo(mint: String, symbol: String, knownUrl: String? = null, size: Int = 24): View {
+    val v = TokenLogoView(context, symbol, dp(size), cBorder, cText)
+    TokenLogos.load(context, api, mint, knownUrl) { v.setLogo(it) }
+    return v
+  }
+
+  private fun logoParams(size: Int = 24) = LinearLayout.LayoutParams(dp(size), dp(size)).apply { marginEnd = dp(10) }
+
   private fun row() = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(4), 0, dp(4)) }
 
   // Window background: the graphite tint. Its rounded shape is also the shape of the window blur.
