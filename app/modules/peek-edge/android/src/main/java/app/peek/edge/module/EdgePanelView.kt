@@ -304,11 +304,12 @@ class EdgePanelView(
       val r = byMint[item.mint]
       val line = row().apply { minimumHeight = dp(40); gravity = Gravity.CENTER_VERTICAL }
       line.addView(logo(item.mint, item.symbol), logoParams())
-      line.addView(text(item.symbol, 15f, cText, bold = true).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-      line.addView(num(fmtPrice(r?.optNullableDouble("priceUsd")), cText))
+      // Smaller numbers with gaps between them, so the name keeps room and the columns never touch.
+      line.addView(text(item.symbol, 15f, cText, bold = true).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END; minWidth = dp(48) }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+      line.addView(num(fmtPrice(r?.optNullableDouble("priceUsd")), cText).apply { textSize = 13f }, gap(6))
       val ch = r?.optNullableDouble("change24hPct")
-      line.addView(num(fmtPct(ch), if (ch == null) cMuted else if (ch >= 0) VERDICT_REAL else VERDICT_COPYCAT).apply { minWidth = dp(64); gravity = Gravity.END })
-      line.addView(num(r?.optNullableDouble("liquidityUsd")?.let { fmtUsd(it) } ?: "", cMuted).apply { minWidth = dp(56); gravity = Gravity.END })
+      line.addView(num(fmtPct(ch), if (ch == null) cMuted else if (ch >= 0) VERDICT_REAL else VERDICT_COPYCAT).apply { textSize = 12f; minWidth = dp(50); gravity = Gravity.END }, gap(10))
+      line.addView(num(r?.optNullableDouble("liquidityUsd")?.let { fmtUsd(it) } ?: "", cMuted).apply { textSize = 12f; minWidth = dp(44); gravity = Gravity.END }, gap(10))
       line.setOnClickListener { open("peek://token/${item.mint}") }
       watchBox.addView(line)
     }
@@ -416,6 +417,8 @@ class EdgePanelView(
   }
 
   private fun logoParams(size: Int = 24) = LinearLayout.LayoutParams(dp(size), dp(size)).apply { marginEnd = dp(10) }
+
+  private fun gap(startDp: Int) = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(startDp) }
 
   private fun row() = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(4), 0, dp(4)) }
 
