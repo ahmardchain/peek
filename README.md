@@ -84,7 +84,7 @@ Precedence is Copycat, Real, Risky, Unknown. For a Real token, mint and freeze a
 
 Swaps use Jupiter **Swap API V2 `/swap/v2/build`** (the Router path), from the Peek API with `x-api-key`. Jupiter documents `/build` as the path for transactions you send yourself. `/order` transactions are landed by Jupiter's `/execute`, which would need sign-only, so Peek does not use them. The API assembles Jupiter's instructions and lookup tables into an unsigned v0 transaction, simulates it to set the compute-unit limit (1.2× the units used), and returns the bytes. If simulation fails (for example an unfunded wallet), the quote is shown with no transaction and the buy is blocked.
 
-In the buy sheet you pick $1, $5, $10, $25 or $50, or type any amount (cents allowed) up to your cap. Slippage works the same way: 0.5%, 1%, 2% or 3%, or type your own up to 5%, for that buy only. The default comes from Settings.
+In the buy sheet you pick $1, $5, $10, $25 or $50, or type any amount (cents allowed) up to your cap. Slippage works the same way: 0.5%, 1%, 2% or 3%, or type your own up to 5%, for that buy only. The default comes from Settings, where you can also pick a preset or type your own (up to 5%).
 
 **Guardrails, checked before the wallet opens** ([`app/src/buy/guardrails.ts`](app/src/buy/guardrails.ts)). Each is a hard block with the reason shown:
 

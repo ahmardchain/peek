@@ -65,4 +65,5 @@ Device: ______  Android: ______  Build: ______  Date: ______
 - [ ] Typing an amount (e.g. 1.50) in "Other amount" quotes that amount; typing over the cap or "abc" blocks with the reason and Get quote stays off
 - [ ] Pay with SKR works
 - [ ] Slippage on the buy sheet: picking 2% or typing 1.5 changes the quote's slippage; typing 6 or 0 blocks with the reason; Settings' default is unchanged
+- [ ] Settings: typing 1.5 in "Other slippage %" makes 1.5% the default (the buy sheet starts at 1.5%); typing 9 shows the error and keeps the old default
 - [ ] Waiting more than 20s before signing forces a re-quote
