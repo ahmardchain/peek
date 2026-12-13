@@ -37,3 +37,11 @@ export function parseUsdInput(text: string): number {
 export function formatBuyUsd(n: number): string {
   return Number.isInteger(n) ? `$${n}` : `$${n.toFixed(2)}`
 }
+
+// Reads a typed slippage percentage ("1", "0.5", "1,5%") as basis points (100 = 1%).
+// Returns NaN for anything else; the guardrails then block it with the allowed range.
+export function parseSlippageInput(text: string): number {
+  const s = text.trim().replace(/%$/, '').replace(',', '.').trim()
+  if (!/^\d+(\.\d{0,2})?$|^\.\d{1,2}$/.test(s)) return NaN
+  return Math.round(Number(s) * 100)
+}

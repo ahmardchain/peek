@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatBuyUsd, formatUnits, parseUsdInput, usdToBaseUnits } from './amounts'
+import { formatBuyUsd, formatUnits, parseSlippageInput, parseUsdInput, usdToBaseUnits } from './amounts'
 
 describe('usdToBaseUnits', () => {
   it('sizes $5 of SOL at $200 as 0.025 SOL', () => {
@@ -41,4 +41,16 @@ describe('formatBuyUsd', () => {
     expect(formatBuyUsd(5)).toBe('$5')
     expect(formatBuyUsd(2.5)).toBe('$2.50')
   })
+})
+
+describe('parseSlippageInput', () => {
+  it.each([
+    ['1', 100],
+    ['0.5', 50],
+    ['1,5%', 150],
+    ['.25', 25],
+    ['3%', 300],
+  ])('reads %j as %d bps', (text, want) => expect(parseSlippageInput(text)).toBe(want))
+
+  it.each(['', 'abc', '0.125', '-1', '%'])('rejects %j', (text) => expect(parseSlippageInput(text)).toBeNaN())
 })

@@ -17,4 +17,6 @@ export const GUARDRAILS = {
   minLiquidityUsd: 10_000,
   maxQuoteAgeMs: 20_000,
   defaultSlippageBps: 100,
+  // The Peek server refuses swaps above 5% slippage (server/src/index.ts).
+  maxSlippageBps: 500,
 } as const

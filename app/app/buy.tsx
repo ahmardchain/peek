@@ -9,7 +9,7 @@ import { useSeekerWallet } from '@/components/seeker-wallet-provider'
 import { SKR_MINT, SOL_MINT, USDC_MINT } from '@/constants/app-config'
 import { api, describeError } from '@/src/api/client'
 import type { SwapResult } from '@/src/api/types'
-import { formatBuyUsd, formatUnits, parseUsdInput, usdToBaseUnits } from '@/src/buy/amounts'
+import { formatBuyUsd, formatUnits, parseSlippageInput, parseUsdInput, usdToBaseUnits } from '@/src/buy/amounts'
 import { waitForConfirmation } from '@/src/buy/confirm'
 import { clampCap, guardrails, preQuoteBlocks } from '@/src/buy/guardrails'
 import { InputToken, useSettings, useTrades } from '@/src/store/storage'
@@ -17,9 +17,10 @@ import { Attribution, Body, Button, Card, ErrorText, Label, Num, Pill, Title, Ve
 import { useTheme } from '@/src/ui/theme'
 import { walletError } from '@/src/wallet/errors'
 import { GUARDRAILS } from '@/src/verdict/thresholds'
-import { computeVerdict, formatUsd, shortMint } from '@/src/verdict/verdict'
+import { computeVerdict, shortMint } from '@/src/verdict/verdict'
 
 const PRESETS = [1, 5, 10, 25, 50]
+const SLIPPAGE_PRESETS = [50, 100, 200, 300]
 
 const INPUT_MINTS: Record<InputToken, string> = { SOL: SOL_MINT, USDC: USDC_MINT, SKR: SKR_MINT }
 
@@ -43,10 +44,13 @@ export default function Buy() {
   const [usd, setUsd] = useState(startUsd)
   // What the user typed in "Other amount". Empty while a preset is picked.
   const [typed, setTyped] = useState(PRESETS.includes(startUsd) ? '' : String(startUsd))
+  // Slippage for this buy. Starts from Settings; changing it here doesn't change the default.
+  const [slippageBps, setSlippageBps] = useState(settings.value.slippageBps)
+  const [typedSlip, setTypedSlip] = useState(SLIPPAGE_PRESETS.includes(settings.value.slippageBps) ? '' : String(settings.value.slippageBps / 100))
   const [input, setInput] = useState<InputToken>(params.input ?? settings.value.inputToken)
   const inputMint = INPUT_MINTS[input === 'SKR' && outMint === SKR_MINT ? 'SOL' : input]
   // A quote is only valid for the exact amount and tokens it was fetched for.
-  const quoteKey = `${usd}|${inputMint}|${outMint}`
+  const quoteKey = `${usd}|${slippageBps}|${inputMint}|${outMint}`
   const [stored, setStored] = useState<{ key: string; result: SwapResult } | null>(null)
   const quote = stored?.key === quoteKey ? stored.result : null
   const [quoting, setQuoting] = useState(false)
@@ -58,7 +62,7 @@ export default function Buy() {
   const inTok = useQuery({ queryKey: ['check', inputMint], queryFn: () => api.check(inputMint), staleTime: 30_000 })
   const verdict = out.data ? computeVerdict(out.data) : null
   const cap = clampCap(settings.value.capUsd)
-  const pre = verdict ? preQuoteBlocks({ verdict, amountUsd: usd, capUsd: cap }) : []
+  const pre = verdict ? preQuoteBlocks({ verdict, amountUsd: usd, capUsd: cap, slippageBps }) : []
 
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000)
@@ -72,7 +76,7 @@ export default function Buy() {
     try {
       if (inTok.data.priceUsd === null || inTok.data.decimals === null) throw new Error(`Couldn't load the ${input} price.`)
       const amount = usdToBaseUnits(usd, inTok.data.priceUsd, inTok.data.decimals)
-      const result = await api.swap({ inputMint, outputMint: outMint, amount, slippageBps: settings.value.slippageBps, taker: wallet.account.address })
+      const result = await api.swap({ inputMint, outputMint: outMint, amount, slippageBps, taker: wallet.account.address })
       setStored({ key: quoteKey, result })
     } catch (e) {
       setQuoteError(e instanceof Error && !('code' in e) ? e.message : describeError(e))
@@ -87,6 +91,7 @@ export default function Buy() {
           verdict,
           amountUsd: usd,
           capUsd: cap,
+          slippageBps,
           now,
           quote: { priceImpactPct: quote.quote.priceImpactPct, quotedAt: quote.quotedAt, hasTransaction: !!quote.transaction, simulationError: quote.simulationError },
         })
@@ -209,7 +214,34 @@ export default function Buy() {
             <Pill key={i} label={i} active={input === i} onPress={() => setInput(i)} />
           ))}
         </View>
-        <Body muted style={{ fontSize: 13 }}>Per-trade cap {formatUsd(cap)} · slippage {settings.value.slippageBps / 100}% · mainnet</Body>
+        <Label>Slippage</Label>
+        <View style={styles.row}>
+          {SLIPPAGE_PRESETS.map((v) => (
+            <Pill
+              key={v}
+              label={`${v / 100}%`}
+              active={!typedSlip && slippageBps === v}
+              onPress={() => {
+                setTypedSlip('')
+                setSlippageBps(v)
+              }}
+            />
+          ))}
+        </View>
+        <TextInput
+          value={typedSlip}
+          onChangeText={(text) => {
+            setTypedSlip(text)
+            setSlippageBps(text.trim() ? parseSlippageInput(text) : settings.value.slippageBps)
+          }}
+          placeholder={`Other slippage %, up to ${GUARDRAILS.maxSlippageBps / 100}%`}
+          placeholderTextColor={t.muted}
+          keyboardType="decimal-pad"
+          inputMode="decimal"
+          accessibilityLabel="Slippage in percent"
+          style={[styles.input, { color: t.text, borderColor: typedSlip ? t.text : t.border }]}
+        />
+        <Body muted style={{ fontSize: 13 }}>Per-trade cap {formatBuyUsd(cap)} · mainnet · the default slippage is set in Settings</Body>
       </Card>
 
       {quote ? (

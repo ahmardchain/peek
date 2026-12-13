@@ -15,6 +15,9 @@ describe('guardrails', () => {
     ['copycat', { ...ok, verdict: { label: 'Copycat' as const, liquidityUsd: 1_000_000 } }],
     ['over_cap', { ...ok, amountUsd: 6 }],
     ['bad_amount', { ...ok, amountUsd: 0 }],
+    ['bad_slippage', { ...ok, slippageBps: 0 }],
+    ['bad_slippage', { ...ok, slippageBps: 501 }],
+    ['bad_slippage', { ...ok, slippageBps: NaN }],
     ['low_liquidity', { ...ok, verdict: { label: 'Unknown' as const, liquidityUsd: 9_999 } }],
     ['low_liquidity', { ...ok, verdict: { label: 'Unknown' as const, liquidityUsd: null } }],
     ['price_impact', { ...ok, quote: { ...goodQuote, priceImpactPct: 3.01 } }],
@@ -24,6 +27,11 @@ describe('guardrails', () => {
     const blocks = guardrails(input as any)
     expect(codes(blocks)).toContain(code)
     expect(blocks.every((b) => b.message.length > 0)).toBe(true)
+  })
+
+  it('allows slippage from 0.01% up to 5%', () => {
+    expect(codes(guardrails({ ...ok, slippageBps: 1, quote: goodQuote }))).toEqual([])
+    expect(codes(guardrails({ ...ok, slippageBps: 500, quote: goodQuote }))).toEqual([])
   })
 
   it('a quote exactly 20s old is still fresh', () => {

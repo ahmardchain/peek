@@ -64,4 +64,5 @@ Device: ______  Android: ______  Build: ______  Date: ______
 - [ ] Stack SKR $1 works
 - [ ] Typing an amount (e.g. 1.50) in "Other amount" quotes that amount; typing over the cap or "abc" blocks with the reason and Get quote stays off
 - [ ] Pay with SKR works
+- [ ] Slippage on the buy sheet: picking 2% or typing 1.5 changes the quote's slippage; typing 6 or 0 blocks with the reason; Settings' default is unchanged
 - [ ] Waiting more than 20s before signing forces a re-quote
