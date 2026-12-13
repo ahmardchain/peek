@@ -214,29 +214,6 @@ class EdgePanelView(
     val holdings = p.optJSONArray("holdings") ?: JSONArray()
     if (holdings.length() == 0) {
       portfolioBox.addView(text("No tokens in this wallet.", 13f, cMuted).apply { setPadding(0, dp(6), 0, 0) })
-    } else {
-      // Your tokens, biggest first, with what each is worth and its unrealised PnL.
-      val list = (0 until holdings.length()).map { holdings.getJSONObject(it) }
-        .sortedByDescending { it.optNullableDouble("valueUsd") ?: -1.0 }
-      portfolioBox.addView(subLabel("Your tokens"))
-      for (h in list.take(MAX_PANEL_HOLDINGS)) {
-        val mint = h.getString("mint")
-        val sym = h.optString("symbol").ifBlank { shortMint(mint) }
-        val line = row().apply { minimumHeight = dp(36); gravity = Gravity.CENTER_VERTICAL }
-        line.addView(logo(mint, sym, size = 22), logoParams(22))
-        line.addView(text(sym, 14f, cText, bold = true).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END; minWidth = dp(40) }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        val value = h.optNullableDouble("valueUsd")
-        val counted = !h.optBoolean("overLiquidity")
-        // Muted when it is left out of the total (worth more than its pools); the note below says why.
-        line.addView(num(value?.let { fmtMoney(it) } ?: "—", if (counted) cText else cMuted).apply { textSize = 13f }, gap(6))
-        val upnl = h.optNullableDouble("unrealizedPnlUsd")
-        line.addView(num(upnl?.let { fmtSignedMoney(it) } ?: "—", signColor(upnl)).apply { textSize = 12f; minWidth = dp(58); gravity = Gravity.END }, gap(10))
-        line.setOnClickListener { open("peek://token/$mint") }
-        portfolioBox.addView(line)
-      }
-      if (list.size > MAX_PANEL_HOLDINGS) {
-        portfolioBox.addView(link("+${list.size - MAX_PANEL_HOLDINGS} more in Peek") { open("peek://portfolio") })
-      }
     }
 
     val movers = p.optJSONArray("movers") ?: JSONArray()
@@ -522,7 +499,6 @@ class EdgePanelView(
     const val VERDICT_COPYCAT = 0xFFE5484D.toInt()
     const val VERDICT_UNKNOWN = 0xFF8A9099.toInt()
 
-    const val MAX_PANEL_HOLDINGS = 5
     fun shortMint(m: String) = if (m.length > 10) "${m.take(4)}…${m.takeLast(4)}" else m
 
     fun fmtUsd(n: Double): String = when {

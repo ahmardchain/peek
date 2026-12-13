@@ -28,7 +28,6 @@ Device: ______  Android: ______  Build: ______  Date: ______
 | Keyboard opens in the paste field | | | |
 | Tap outside closes; Back closes; swipe towards the edge closes | | | |
 | Buy $1 opens Peek's buy sheet for that token | | | |
-- [ ] Panel portfolio lists "Your tokens" (up to 5, biggest first, value and unrealised PnL; "+N more in Peek" opens the Portfolio screen)
 - [ ] A small wallet still shows "What moved it today" with price lines; moves under a cent read "+<$0.01" / "−<$0.01"
 - [ ] Home portfolio card: Realised/Unrealised PnL, "Your tokens" (up to 5 with logos, value, PnL) and "What moved it today" with price lines; tapping a token opens it, tapping the card opens Portfolio
 - [ ] Logos: the panel's watchlist, check card and "What moved it today" rows show token logos; a token without one shows its first letter
