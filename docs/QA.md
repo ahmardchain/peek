@@ -30,7 +30,8 @@ Device: ______  Android: ______  Build: ______  Date: ______
 
 ## States
 - [ ] Rotation: panel and handle stay usable
-- [ ] Dark mode and light mode: panel and app readable
+- [ ] Dark only: panel and app stay dark when the system is in light mode; panel text readable over busy apps
+- [ ] Panel glass: only the area under the pane is frosted (Android 12+); with battery saver on, the pane is nearly opaque
 - [ ] Airplane mode: panel shows "Couldn't load", no numbers
 - [ ] Left-edge setting moves the handle and mirrors the gestures
 

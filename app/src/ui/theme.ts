@@ -1,4 +1,3 @@
-import { useColorScheme } from 'react-native'
 import type { VerdictLabel } from '@/src/verdict/verdict'
 
 // Graphite palette (warm neutrals, matching the logo's #1F1E1C). The only other colours are the
@@ -17,7 +16,8 @@ export const GRAPHITE = {
 } as const
 const G: Record<keyof typeof GRAPHITE, string> = GRAPHITE
 
-// Liquid glass: translucent, blurred surfaces over a soft field of light.
+// Clear liquid glass, dark only: lightly tinted, blurred surfaces over a soft field of light.
+// Peek always uses this dark theme, whatever the system setting (app.json userInterfaceStyle: dark).
 // `glass*` tokens style the surfaces; `backdrop` is the field they blur (see src/ui/glass.tsx).
 const dark = {
   bg: '#161513',
@@ -27,10 +27,10 @@ const dark = {
   accent: G[100],
   onAccent: G[900],
   link: G[200],
-  glassFill: 'rgba(248,247,244,0.06)',
-  glassFillStrong: 'rgba(248,247,244,0.12)',
-  glassStroke: 'rgba(248,247,244,0.16)',
-  glassHighlight: 'rgba(255,255,255,0.40)',
+  glassFill: 'rgba(248,247,244,0.04)',
+  glassFillStrong: 'rgba(248,247,244,0.10)',
+  glassStroke: 'rgba(248,247,244,0.22)',
+  glassHighlight: 'rgba(255,255,255,0.55)',
   blurTint: 'dark' as const,
   surface: 'rgba(248,247,244,0.06)',
   border: 'rgba(248,247,244,0.16)',
@@ -40,28 +40,6 @@ const dark = {
     'radial-gradient(circle at 25% 95%, rgba(191,189,187,0.16) 0%, rgba(191,189,187,0) 42%)',
   ].join(', '),
 }
-const light = {
-  bg: G[100],
-  text: G[900],
-  muted: G[600],
-  // Main actions: graphite glass on light.
-  accent: G[900],
-  onAccent: G[50],
-  link: G[800],
-  glassFill: 'rgba(248,247,244,0.60)',
-  glassFillStrong: 'rgba(248,247,244,0.85)',
-  glassStroke: 'rgba(255,255,255,0.90)',
-  glassHighlight: 'rgba(255,255,255,1)',
-  blurTint: 'light' as const,
-  surface: 'rgba(248,247,244,0.60)',
-  border: 'rgba(31,30,28,0.12)',
-  backdrop: [
-    'radial-gradient(circle at 15% 6%, rgba(255,255,255,0.90) 0%, rgba(255,255,255,0) 45%)',
-    'radial-gradient(circle at 95% 42%, rgba(163,161,159,0.35) 0%, rgba(163,161,159,0) 40%)',
-    'radial-gradient(circle at 25% 95%, rgba(191,189,187,0.40) 0%, rgba(191,189,187,0) 42%)',
-  ].join(', '),
-}
-
 export const VERDICT_COLORS: Record<VerdictLabel, string> = {
   Real: '#2FB463',
   Risky: '#E3A008',
@@ -71,8 +49,10 @@ export const VERDICT_COLORS: Record<VerdictLabel, string> = {
 
 export type Theme = Omit<typeof dark, 'blurTint'> & { blurTint: 'dark' | 'light'; dark: boolean }
 
+const THEME: Theme = { ...dark, dark: true }
+
 export function useTheme(): Theme {
-  return useColorScheme() === 'light' ? { ...light, dark: false } : { ...dark, dark: true }
+  return THEME
 }
 
 // Tabular figures so prices line up.

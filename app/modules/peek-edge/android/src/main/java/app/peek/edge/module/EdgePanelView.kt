@@ -3,9 +3,9 @@ package app.peek.edge.module
 import android.annotation.SuppressLint
 import android.content.ClipboardManager
 import android.content.Context
-import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.net.Uri
@@ -42,20 +42,21 @@ class EdgePanelView(
   private val api: PeekApi,
   private val onClose: () -> Unit,
   private val openLink: (Uri) -> Unit,
-  // True when the window blurs what is behind it (Android 12+ with cross-window blur on).
-  // The glass is then more see-through; without blur it is nearly opaque so text stays readable.
+  // True when the panel's window frosts what is behind it (Android 12+ with cross-window blur on).
+  // The glass is then clear; without blur it is nearly opaque so text stays readable.
   private val blurBehind: Boolean = false,
 ) : FrameLayout(context) {
 
-  private val dark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_NO
+  // Peek is dark only (clear dark glass), whatever the system theme.
+  private val dark = true
   // Liquid glass in the Graphite palette, matching the app (src/ui/theme.ts):
   // a translucent pane with a light rim and a top sheen. Graphite 50 #F8F7F4 … 900 #1F1E1C.
-  private val glassAlpha = if (blurBehind) 0xBD else 0xF2
+  private val glassAlpha = if (blurBehind) 0x4D else 0xF0 // ~30% tint over the frost
   private val cBg = if (dark) Color.argb(glassAlpha, 0x1F, 0x1E, 0x1C) else Color.argb(glassAlpha, 0xF8, 0xF7, 0xF4)
-  private val cSurface = if (dark) Color.argb(0x12, 0xF8, 0xF7, 0xF4) else Color.argb(0x99, 0xFF, 0xFF, 0xFF)
+  private val cSurface = if (dark) Color.argb(0x38, 0x1F, 0x1E, 0x1C) else Color.argb(0x99, 0xFF, 0xFF, 0xFF)
   private val cBorder = if (dark) Color.argb(0x29, 0xF8, 0xF7, 0xF4) else Color.argb(0x1F, 0x1F, 0x1E, 0x1C)
-  private val cRim = if (dark) Color.argb(0x33, 0xF8, 0xF7, 0xF4) else Color.argb(0xE6, 0xFF, 0xFF, 0xFF)
-  private val cSheen = if (dark) Color.argb(0x1A, 0xF8, 0xF7, 0xF4) else Color.argb(0x80, 0xFF, 0xFF, 0xFF)
+  private val cRim = if (dark) Color.argb(0x47, 0xF8, 0xF7, 0xF4) else Color.argb(0xE6, 0xFF, 0xFF, 0xFF)
+  private val cSheen = if (dark) Color.argb(0x29, 0xF8, 0xF7, 0xF4) else Color.argb(0x80, 0xFF, 0xFF, 0xFF)
   private val cText = if (dark) 0xFFF8F7F4.toInt() else 0xFF1F1E1C.toInt() // 50 / 900
   private val cMuted = if (dark) 0xFFA3A19F.toInt() else 0xFF6D6C69.toInt() // 400 / 600
   private val cLink = if (dark) 0xFFD9D7D4.toInt() else 0xFF3B3A38.toInt() // 200 / 800
@@ -72,18 +73,13 @@ class EdgePanelView(
 
   init {
     isFocusableInTouchMode = true
-    // Scrim: a tap outside the panel closes it.
-    setBackgroundColor(Color.argb(if (blurBehind) 40 else 90, 0, 0, 0))
-    setOnClickListener { close() }
-
-    // The pane floats a little off the screen edges, with rounded corners.
-    scroll.background = glassPane()
-    scroll.clipToOutline = true
-    scroll.isClickable = true // keep taps inside from reaching the scrim
+    // This view is the pane itself: PeekEdgeService shows it in a pane-sized window whose background
+    // (windowBackground) is the tint and whose blur frosts only what is under the pane.
+    // Here we add the light: a sheen from the top and a bright rim.
+    background = glassLight()
+    clipToOutline = true
     scroll.addView(panel, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-    val lp = LayoutParams(dp(320), ViewGroup.LayoutParams.MATCH_PARENT, if (side == EdgeGesture.Side.RIGHT) Gravity.END else Gravity.START)
-    lp.setMargins(dp(10), dp(36), dp(10), dp(24))
-    addView(scroll, lp)
+    addView(scroll, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
     panel.setPadding(dp(16), dp(28), dp(16), dp(16))
     buildContent()
   }
@@ -92,17 +88,12 @@ class EdgePanelView(
 
   fun open() {
     performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-    val from = if (side == EdgeGesture.Side.RIGHT) dp(340).toFloat() else -dp(340).toFloat()
-    scroll.translationX = from
-    scroll.animate().translationX(0f).setDuration(180).start()
     requestFocus()
     loadWatchlist()
   }
 
-  fun close() {
-    val to = if (side == EdgeGesture.Side.RIGHT) dp(340).toFloat() else -dp(340).toFloat()
-    scroll.animate().translationX(to).setDuration(150).withEndAction { onClose() }.start()
-  }
+  // The window fades out as it closes (see PeekEdgeService).
+  fun close() = onClose()
 
   override fun dispatchKeyEvent(event: KeyEvent): Boolean {
     if (event.keyCode == KeyEvent.KEYCODE_BACK && event.action == KeyEvent.ACTION_UP) {
@@ -289,13 +280,15 @@ class EdgePanelView(
   private fun spacer(w: Int) = View(context).apply { layoutParams = LinearLayout.LayoutParams(dp(w), 1) }
   private fun row() = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(4), 0, dp(4)) }
 
-  // Pane: tinted fill, a sheen fading down from the top edge, and a bright hairline rim.
-  private fun glassPane(): LayerDrawable {
-    val radius = dp(28).toFloat()
-    val fill = GradientDrawable().apply { setColor(cBg); cornerRadius = radius }
-    val sheen = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(cSheen, Color.TRANSPARENT, Color.TRANSPARENT)).apply { cornerRadius = radius }
+  // Window background: the graphite tint. Its rounded shape is also the shape of the window blur.
+  fun windowBackground(): Drawable = GradientDrawable().apply { setColor(cBg); cornerRadius = dp(PANE_RADIUS_DP).toFloat() }
+
+  // Light on the glass: a sheen down from the top edge, a glint along the bottom, and a bright hairline rim.
+  private fun glassLight(): LayerDrawable {
+    val radius = dp(PANE_RADIUS_DP).toFloat()
+    val sheen = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(cSheen, Color.TRANSPARENT, Color.TRANSPARENT, Color.argb(0x14, 0xF8, 0xF7, 0xF4))).apply { cornerRadius = radius }
     val rim = GradientDrawable().apply { setColor(Color.TRANSPARENT); setStroke(dp(1), cRim); cornerRadius = radius }
-    return LayerDrawable(arrayOf(fill, sheen, rim))
+    return LayerDrawable(arrayOf(sheen, rim))
   }
 
   private fun box(fill: Int, stroke: Int, radius: Int = 16) = GradientDrawable().apply {
@@ -305,6 +298,8 @@ class EdgePanelView(
   private fun text(s: String, size: Float, color: Int, bold: Boolean = false) = TextView(context).apply {
     text = s; textSize = size; setTextColor(color)
     if (bold) setTypeface(typeface, Typeface.BOLD)
+    // A faint shadow keeps text readable over whatever shows through the glass.
+    setShadowLayer(dp(2).toFloat(), 0f, dp(1).toFloat(), 0x59000000)
   }
 
   // 15sp numbers with tabular figures.
@@ -354,6 +349,7 @@ class EdgePanelView(
   }
 
   companion object {
+    const val PANE_RADIUS_DP = 32
     val MINT = Regex("[1-9A-HJ-NP-Za-km-z]{32,44}")
     const val VERDICT_REAL = 0xFF2FB463.toInt()
     const val VERDICT_RISKY = 0xFFE3A008.toInt()

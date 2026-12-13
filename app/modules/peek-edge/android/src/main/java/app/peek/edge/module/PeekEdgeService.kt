@@ -1,6 +1,7 @@
 package app.peek.edge.module
 
 import android.annotation.SuppressLint
+import android.app.Dialog
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -19,6 +20,7 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
+import android.view.WindowInsets
 import android.view.WindowManager
 
 // Foreground service that owns the two overlay windows: the small edge handle and, when open, the panel.
@@ -27,6 +29,7 @@ class PeekEdgeService : Service() {
   private var handle: View? = null
   private var handleParams: WindowManager.LayoutParams? = null
   private var panel: EdgePanelView? = null
+  private var panelDialog: Dialog? = null
 
   override fun onBind(intent: Intent?): IBinder? = null
 
@@ -101,7 +104,7 @@ class PeekEdgeService : Service() {
     // 12dp x 96dp touch target with a slimmer visible bar, so touches elsewhere still reach the app below.
     val view = View(this).apply {
       background = GradientDrawable().apply {
-        setColor(0xCC7AA2FF.toInt())
+        setColor(0xCCECEBE8.toInt()) // Graphite 100 handle
         cornerRadius = dp(6).toFloat()
       }
       contentDescription = "Open Peek"
@@ -164,38 +167,61 @@ class PeekEdgeService : Service() {
 
   private fun openPanel() {
     if (panel != null) return
-    // Liquid glass: blur the app behind the panel where the device allows it (Android 12+, and off in battery saver).
-    val blurBehind = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && wm.isCrossWindowBlurEnabled
+    // Clear liquid glass: the panel gets its own pane-sized window whose background blur frosts only
+    // what is under the pane (Android 12+, and not in battery saver). Without blur the tint is nearly opaque.
+    val blur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && wm.isCrossWindowBlurEnabled
+    val side = PeekPrefs.side(this)
     val view = EdgePanelView(
       context = this,
-      side = PeekPrefs.side(this),
+      side = side,
       api = PeekApi(PeekPrefs.apiUrl(this)),
       onClose = { closePanel() },
       openLink = { uri -> openUri(uri) },
-      blurBehind = blurBehind,
+      blurBehind = blur,
     )
-    // Focusable while open so the paste field and keyboard work; it covers the screen so it takes all touches.
-    val params = WindowManager.LayoutParams(
-      WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
-      WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-      WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
-      PixelFormat.TRANSLUCENT,
-    ).apply {
+    // A Dialog gives us a Window, which is what carries background blur. It is touch-modal, so a tap
+    // outside the pane cancels it, and so does the back key.
+    val dialog = Dialog(this, android.R.style.Theme_Translucent_NoTitleBar)
+    dialog.setContentView(view)
+    dialog.setCanceledOnTouchOutside(true)
+    dialog.setOnCancelListener { closePanel() }
+    val window = dialog.window ?: return
+    window.setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
+    window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+    window.setBackgroundDrawable(view.windowBackground())
+    window.setGravity(Gravity.TOP or if (side == EdgeGesture.Side.RIGHT) Gravity.END else Gravity.START)
+    window.setLayout(dp(PANE_WIDTH_DP), paneHeight())
+    window.attributes = window.attributes.apply {
+      x = dp(PANE_MARGIN_DP)
+      y = dp(PANE_MARGIN_DP)
       softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
-      if (blurBehind && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        flags = flags or WindowManager.LayoutParams.FLAG_BLUR_BEHIND
-        blurBehindRadius = BLUR_RADIUS_PX
-      }
+      windowAnimations = android.R.style.Animation_Dialog
     }
-    wm.addView(view, params)
+    if (blur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) window.setBackgroundBlurRadius(BLUR_RADIUS_PX)
+    runCatching { dialog.show() }.onFailure { return }
     panel = view
+    panelDialog = dialog
     handle?.visibility = View.GONE
     view.open()
   }
 
+  // Screen height inside the system bars, less a margin top and bottom.
+  private fun paneHeight(): Int {
+    val usable = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+      val m = wm.currentWindowMetrics
+      val bars = m.windowInsets.getInsetsIgnoringVisibility(WindowInsets.Type.systemBars())
+      m.bounds.height() - bars.top - bars.bottom
+    } else {
+      resources.displayMetrics.heightPixels
+    }
+    return usable - dp(PANE_MARGIN_DP) * 2
+  }
+
   private fun closePanel() {
-    panel?.let { runCatching { wm.removeView(it) } }
+    val dialog = panelDialog
+    panelDialog = null
     panel = null
+    if (dialog?.isShowing == true) runCatching { dialog.dismiss() }
     handle?.visibility = View.VISIBLE
   }
 
@@ -213,8 +239,10 @@ class PeekEdgeService : Service() {
   }
 
   companion object {
-    // How strongly the app behind the open panel is blurred, in pixels.
-    const val BLUR_RADIUS_PX = 60
+    // How strongly what is under the panel is frosted, in pixels.
+    const val BLUR_RADIUS_PX = 48
+    const val PANE_WIDTH_DP = 320
+    const val PANE_MARGIN_DP = 10
     const val ACTION_STOP = "app.peek.edge.STOP"
     private const val CHANNEL = "peek_edge"
     private const val NOTIFICATION_ID = 7341
