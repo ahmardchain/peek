@@ -157,7 +157,7 @@ export default function Buy() {
                 : 'The wallet sent it, but it was not confirmed before the blockhash expired. Check Solscan.'}
           </Body>
           {phase.balance !== null ? <Body>New balance: {phase.balance} {outSym}</Body> : null}
-          <Text style={{ color: t.accent, fontSize: 15 }} onPress={() => Linking.openURL(`https://solscan.io/tx/${phase.signature}`)}>
+          <Text style={{ color: t.link, fontSize: 15, textDecorationLine: 'underline' }} onPress={() => Linking.openURL(`https://solscan.io/tx/${phase.signature}`)}>
             View on Solscan: {shortMint(phase.signature)}
           </Text>
         </Card>

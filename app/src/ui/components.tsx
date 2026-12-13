@@ -98,8 +98,8 @@ export function Button({
               {
                 opacity,
                 backgroundColor: tint,
-                backgroundImage: 'linear-gradient(180deg, rgba(255,255,255,0.35) 0%, rgba(255,255,255,0) 55%)',
-                borderColor: 'rgba(255,255,255,0.45)',
+                backgroundImage: `linear-gradient(180deg, rgba(255,255,255,${t.dark ? 0.6 : 0.18}) 0%, rgba(255,255,255,0) 55%)`,
+                borderColor: t.dark ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.22)',
                 borderWidth: StyleSheet.hairlineWidth * 2,
               },
             ]}

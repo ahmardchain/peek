@@ -48,17 +48,19 @@ class EdgePanelView(
 ) : FrameLayout(context) {
 
   private val dark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_NO
-  // Liquid glass, matching the app (src/ui/theme.ts): a translucent pane with a light rim and a top sheen.
-  private val glassAlpha = if (blurBehind) 0xB8 else 0xF2
-  private val cBg = if (dark) Color.argb(glassAlpha, 10, 14, 24) else Color.argb(glassAlpha, 246, 248, 252)
-  private val cSurface = if (dark) Color.argb(0x14, 255, 255, 255) else Color.argb(0x99, 255, 255, 255)
-  private val cBorder = if (dark) Color.argb(0x2E, 255, 255, 255) else Color.argb(0x1A, 14, 19, 32)
-  private val cRim = if (dark) Color.argb(0x40, 255, 255, 255) else Color.argb(0xE6, 255, 255, 255)
-  private val cSheen = if (dark) Color.argb(0x1F, 255, 255, 255) else Color.argb(0x80, 255, 255, 255)
-  private val cText = if (dark) 0xFFF2F4F8.toInt() else 0xFF0E1320.toInt()
-  private val cMuted = if (dark) 0xFF9AA3B2.toInt() else 0xFF566074.toInt()
-  private val cAccent = if (dark) 0xFF7AA2FF.toInt() else 0xFF2F5BEA.toInt()
-  private val cOnAccent = if (dark) 0xFF061024.toInt() else 0xFFFFFFFF.toInt()
+  // Liquid glass in the Graphite palette, matching the app (src/ui/theme.ts):
+  // a translucent pane with a light rim and a top sheen. Graphite 50 #F8F7F4 … 900 #1F1E1C.
+  private val glassAlpha = if (blurBehind) 0xBD else 0xF2
+  private val cBg = if (dark) Color.argb(glassAlpha, 0x1F, 0x1E, 0x1C) else Color.argb(glassAlpha, 0xF8, 0xF7, 0xF4)
+  private val cSurface = if (dark) Color.argb(0x12, 0xF8, 0xF7, 0xF4) else Color.argb(0x99, 0xFF, 0xFF, 0xFF)
+  private val cBorder = if (dark) Color.argb(0x29, 0xF8, 0xF7, 0xF4) else Color.argb(0x1F, 0x1F, 0x1E, 0x1C)
+  private val cRim = if (dark) Color.argb(0x33, 0xF8, 0xF7, 0xF4) else Color.argb(0xE6, 0xFF, 0xFF, 0xFF)
+  private val cSheen = if (dark) Color.argb(0x1A, 0xF8, 0xF7, 0xF4) else Color.argb(0x80, 0xFF, 0xFF, 0xFF)
+  private val cText = if (dark) 0xFFF8F7F4.toInt() else 0xFF1F1E1C.toInt() // 50 / 900
+  private val cMuted = if (dark) 0xFFA3A19F.toInt() else 0xFF6D6C69.toInt() // 400 / 600
+  private val cLink = if (dark) 0xFFD9D7D4.toInt() else 0xFF3B3A38.toInt() // 200 / 800
+  private val cAccent = if (dark) 0xFFECEBE8.toInt() else 0xFF1F1E1C.toInt() // main buttons: 100 / 900
+  private val cOnAccent = if (dark) 0xFF1F1E1C.toInt() else 0xFFF8F7F4.toInt()
 
   private val panel = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
   private val scroll = ScrollView(context)
@@ -327,8 +329,8 @@ class EdgePanelView(
       val r = dp(16).toFloat()
       LayerDrawable(arrayOf(
         GradientDrawable().apply { setColor(cAccent); cornerRadius = r },
-        GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.argb(0x59, 255, 255, 255), Color.TRANSPARENT)).apply { cornerRadius = r },
-        GradientDrawable().apply { setColor(Color.TRANSPARENT); setStroke(dp(1), Color.argb(0x73, 255, 255, 255)); cornerRadius = r },
+        GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.argb(if (dark) 0x99 else 0x2E, 255, 255, 255), Color.TRANSPARENT)).apply { cornerRadius = r },
+        GradientDrawable().apply { setColor(Color.TRANSPARENT); setStroke(dp(1), Color.argb(if (dark) 0xB3 else 0x38, 255, 255, 255)); cornerRadius = r },
       ))
     } else {
       box(cSurface, cBorder)
@@ -338,7 +340,7 @@ class EdgePanelView(
     setOnClickListener { onClick() }
   }
 
-  private fun smallButton(s: String, onClick: () -> Unit) = text(s, 14f, cAccent).apply {
+  private fun smallButton(s: String, onClick: () -> Unit) = text(s, 14f, cLink).apply {
     setPadding(dp(8), dp(8), dp(8), dp(8)); setOnClickListener { onClick() }
   }
 
