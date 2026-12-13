@@ -278,6 +278,18 @@ h3 { font-size: 24px; line-height: 1.15; letter-spacing: -0.025em; }
 .foot-inner nav a:hover { color: var(--text); }
 .foot .brand { color: var(--text); font-size: 16px; }
 
+/* Legal pages */
+.legal { max-width: 720px; margin: 0 auto; padding: 96px 24px 120px; }
+.legal h1 { font-size: clamp(44px, 7vw, 72px); letter-spacing: -0.045em; margin-bottom: 24px; }
+.legal .lede { font-size: 20px; line-height: 1.5; color: var(--muted); letter-spacing: -0.01em; margin: 0 0 16px; }
+.legal h2 { font-size: 24px; letter-spacing: -0.025em; margin: 48px 0 12px; }
+.legal p, .legal li { color: var(--muted); font-size: 17px; line-height: 1.65; }
+.legal p { margin: 0 0 12px; }
+.legal ul { padding-left: 20px; margin: 0 0 12px; display: grid; gap: 8px; }
+.legal b { color: var(--text); font-weight: 600; }
+.legal a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.foot-inner nav { flex-wrap: wrap; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
   .rise, .reveal { opacity: 1; transform: none; }
