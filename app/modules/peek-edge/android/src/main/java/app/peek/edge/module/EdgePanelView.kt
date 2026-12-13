@@ -499,10 +499,13 @@ class EdgePanelView(
       }
     }
 
-    fun fmtMoney(n: Double): String = String.format(Locale.US, "$%,.2f", n)
+    // Dust (more than zero but under a cent) reads "<$0.01" rather than a misleading "$0.00".
+    fun fmtMoney(n: Double): String =
+      if (n != 0.0 && abs(n) < 0.01) (if (n < 0) "\u2212" else "") + "<$0.01" else String.format(Locale.US, "$%,.2f", n)
 
-    // "+$12.34" / "−$3.25" (a real minus sign).
-    fun fmtSignedMoney(n: Double): String = (if (n < 0) "\u2212" else "+") + fmtMoney(abs(n))
+    // "+$12.34" / "−$3.25" (a real minus sign); "±$0.00" when the move rounds to nothing.
+    fun fmtSignedMoney(n: Double): String =
+      if (abs(n) < 0.005) "\u00B1$0.00" else (if (n < 0) "\u2212" else "+") + String.format(Locale.US, "$%,.2f", abs(n))
 
     // "5m", "3h", "2d" since an ISO-8601 UTC time; "" if it can't be read.
     fun timeAgo(iso: String, now: Long = System.currentTimeMillis()): String {

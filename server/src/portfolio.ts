@@ -15,6 +15,8 @@ const MAX_TRADES = 5
 const MOVERS = 3
 // Skip dust tokens whose pools hold almost nothing (CoinGecko's reserve_in_usd_min filter).
 export const MIN_RESERVE_USD = 1000
+// A holding has to have moved at least a cent today to count as a mover; dust moves are noise.
+export const MIN_MOVE_USD = 0.01
 
 export interface Holding {
   mint: string
@@ -120,7 +122,7 @@ export function mapHoldings(balancesBody: Json, pnlBody: Json | null): Holding[]
 
 export function pickMovers(holdings: Holding[], n = MOVERS): Omit<Mover, 'spark'>[] {
   return holdings
-    .filter((h) => !h.overLiquidity && h.change24hUsd != null && h.change24hUsd !== 0)
+    .filter((h) => !h.overLiquidity && h.change24hUsd != null && Math.abs(h.change24hUsd) >= MIN_MOVE_USD)
     .sort((a, b) => Math.abs(b.change24hUsd!) - Math.abs(a.change24hUsd!))
     .slice(0, n)
     .map((h) => ({ mint: h.mint, symbol: h.symbol, change24hUsd: h.change24hUsd!, change24hPct: h.change24hPct }))

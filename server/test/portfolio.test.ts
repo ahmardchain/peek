@@ -83,6 +83,11 @@ describe('portfolio mapping', () => {
     expect(pickMovers(mapHoldings(balances, pnl)).map((m) => m.symbol)).toEqual(['SOL', 'SKR'])
   })
 
+  it('leaves out movers that moved less than a cent', () => {
+    const h = mapHoldings(balances, pnl).map((x) => ({ ...x, change24hUsd: x.symbol === 'SOL' ? -0.004 : x.change24hUsd }))
+    expect(pickMovers(h).map((m) => m.symbol)).not.toContain('SOL')
+  })
+
   it('maps trades, skips anomalous ones, and names tokens', () => {
     const t = mapTrades(trades, new Map([[SKR, 'SKR'], [BONK, 'BONK']]))
     expect(t).toHaveLength(2)
