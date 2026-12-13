@@ -106,3 +106,25 @@ describe('vercel entry', () => {
     expect((await handle(req('/api/unknown'), env)).status).toBe(404)
   })
 })
+
+describe('node entry', () => {
+  it('adapts a Node request and response to the shared handler', async () => {
+    const { createServer } = await import('node:http')
+    const { default: nodeHandler } = await import('../src/node-entry')
+    const server = createServer((rq, rs) => void nodeHandler(rq, rs))
+    await new Promise<void>((ok) => server.listen(0, ok))
+    const port = (server.address() as { port: number }).port
+    try {
+      const health = await fetch(`http://127.0.0.1:${port}/health`)
+      expect(health.status).toBe(200)
+      const blocked = await fetch(`http://127.0.0.1:${port}/rpc`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'sendTransaction', params: [] }),
+      })
+      expect(blocked.status).toBe(403)
+    } finally {
+      server.close()
+    }
+  })
+})
