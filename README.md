@@ -2,7 +2,7 @@
 
 **Check and buy any Solana token without leaving the chat: swipe from the edge of your Seeker.**
 
-Peek is a native Android app for the Solana Seeker. A thin handle sits on the edge of your screen inside any app (Telegram, X, WhatsApp, your wallet). Swipe it and a panel slides out with your portfolio (what your holdings are worth, what moved them today, realised and unrealised PnL, recent trades), your watchlist (SKR pinned first), a paste box that tells you in one tap whether a token is the real one or a copycat, and Buy buttons that open your own wallet to sign a real Jupiter swap on mainnet.
+Peek is a native Android app for the Solana Seeker. A thin handle sits on the edge of your screen inside any app (Telegram, X, WhatsApp, your wallet). Swipe it and a panel slides out with your portfolio (what your holdings are worth, what moved them today, realised and unrealised PnL, recent trades), your watchlist (SKR pinned first), a paste box that tells you in one tap whether a token is the real one or a copycat, and Buy buttons that open your own wallet to sign a real Jupiter swap on mainnet. The app itself has the same portfolio on a Portfolio screen, with every holding listed.
 
 <!-- TODO before submission: 20-second GIF of the swipe inside Telegram -->
 
@@ -50,7 +50,7 @@ CoinGecko on-chain data decides every verdict and powers every price in Peek. Al
 | | `/onchain/networks/solana/tokens/{mint}/ohlcv/hour?aggregate=1&limit=24` | A 24h price line (hourly closes) for the three holdings that moved the wallet most today |
 | `GET /watch?mints=` | `/onchain/simple/networks/solana/token_price/{mints}?include_24hr_price_change=true&include_total_reserve_in_usd=true` | Watchlist price, 24h change and liquidity, in one call |
 
-The API uses `pro-api.coingecko.com` with `x-cg-pro-api-key` when `COINGECKO_PLAN=pro` (Analyst and above), otherwise `api.coingecko.com` with `x-cg-demo-api-key`. The four wallet endpoints and token OHLCV need the Analyst plan or higher; on a lower plan the panel says so instead of showing a portfolio. Responses are cached on Vercel's CDN for 20–60 seconds (`s-maxage`). If an endpoint fails or the plan does not cover it, the result lists it under `missing` and the verdict says exactly what is missing; nothing is filled in.
+The API uses `pro-api.coingecko.com` with `x-cg-pro-api-key` when `COINGECKO_PLAN=pro` (Analyst and above), otherwise `api.coingecko.com` with `x-cg-demo-api-key`. The four wallet endpoints and token OHLCV need the Analyst plan or higher; on a lower plan the panel and the Portfolio screen say so instead of showing a portfolio. Responses are cached on Vercel's CDN for 20–60 seconds (`s-maxage`). If an endpoint fails or the plan does not cover it, the result lists it under `missing` and the verdict says exactly what is missing; nothing is filled in.
 
 "Data by CoinGecko", linked to coingecko.com, is shown on every screen and on the panel.
 

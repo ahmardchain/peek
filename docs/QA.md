@@ -39,6 +39,17 @@ Device: ______  Android: ______  Build: ______  Date: ______
 - [ ] Disconnecting in Settings clears the portfolio from the panel
 - [ ] On a CoinGecko plan below Analyst, the panel says the plan does not cover wallet data
 
+
+## Portfolio screen (app, connected wallet)
+
+- [ ] Home shows a Portfolio card with the total and today's move; tapping it opens the Portfolio screen
+- [ ] The screen shows the total, today's move, Realised and Unrealised PnL, "What moved it today" with 24h lines, every holding (balance, price, value, unrealised PnL) and recent trades
+- [ ] Tapping a mover or holding opens its token page; tapping a trade opens Solscan
+- [ ] Pull down to refresh reloads the numbers
+- [ ] Dust shows as "<$0.01", never "$0.00"; a holding priced above its pool liquidity shows "not counted"
+- [ ] With the API down or the plan not covering wallet data, the screen says so instead of showing numbers
+- [ ] "Data by CoinGecko" is shown at the bottom
+
 ## States
 - [ ] Rotation: panel and handle stay usable
 - [ ] Dark only: panel and app stay dark when the system is in light mode; panel text readable over busy apps

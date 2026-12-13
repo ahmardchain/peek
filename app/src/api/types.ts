@@ -72,3 +72,53 @@ export interface SwapResult {
   simulationError: string | null
   quotedAt: number
 }
+
+// GET /portfolio/:wallet (server/src/portfolio.ts). Nulls mean CoinGecko did not return that number.
+export interface Holding {
+  mint: string
+  symbol: string
+  name: string | null
+  balance: number | null
+  priceUsd: number | null
+  valueUsd: number | null
+  change24hPct: number | null
+  change24hUsd: number | null
+  realizedPnlUsd: number | null
+  unrealizedPnlUsd: number | null
+  avgBuyPriceUsd: number | null
+  // Worth more than all its pool liquidity: shown, but left out of the total and the movers.
+  overLiquidity: boolean
+}
+
+export interface Mover {
+  mint: string
+  symbol: string
+  change24hUsd: number
+  change24hPct: number | null
+  // Hourly closes over the last 24h, oldest first.
+  spark: number[] | null
+}
+
+export interface PortfolioTrade {
+  tx: string
+  time: string
+  kind: 'buy' | 'sell'
+  mint: string
+  symbol: string
+  tokenAmount: number | null
+  usd: number | null
+}
+
+export interface Portfolio {
+  wallet: string
+  totalValueUsd: number | null
+  change24hUsd: number | null
+  change24hPct: number | null
+  realizedPnlUsd: number | null
+  unrealizedPnlUsd: number | null
+  holdings: Holding[]
+  movers: Mover[]
+  leftOut: string[]
+  trades: PortfolioTrade[]
+  missing: string[]
+}

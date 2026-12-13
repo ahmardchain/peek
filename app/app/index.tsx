@@ -1,6 +1,7 @@
 import { Redirect, useRouter } from 'expo-router'
 import { Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native'
 import { useSeekerWallet } from '@/components/seeker-wallet-provider'
+import { PortfolioCard } from '@/src/portfolio/portfolio-card'
 import { CheckBox } from '@/src/screens/check-box'
 import { useEdge } from '@/src/screens/use-edge'
 import { Watchlist } from '@/src/screens/watchlist'
@@ -65,6 +66,8 @@ export default function Home() {
           />
         </View>
       </Card>
+
+      <PortfolioCard address={wallet.account?.address} />
 
       <Watchlist items={watchlist.items} />
 
