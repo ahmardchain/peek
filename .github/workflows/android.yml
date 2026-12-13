@@ -48,7 +48,18 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      # By default the Gradle cache is saved only from the default branch; save it from claude/** too,
+      # so each build reuses the last one's downloads and compiled outputs.
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+
+      # Most of the build is native C++ (React Native libraries). ccache keeps compiled objects between runs;
+      # CMake picks it up from the CMAKE_*_COMPILER_LAUNCHER variables below.
+      - uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: android-arm64
+          max-size: 1G
 
       - name: Install
         run: npm ci
@@ -59,14 +70,16 @@ jobs:
       - name: Generate the native project
         run: npx expo prebuild -p android --no-install
 
-      - name: Kotlin unit tests (edge gesture)
+      # One Gradle run for the edge-gesture unit tests and the APK, on the same release variant, so nothing is
+      # configured or compiled twice. Seeker is arm64; building one CPU type instead of four keeps time and disk down.
+      - name: Kotlin unit tests and release APK
         working-directory: app/android
-        run: ./gradlew :peek-edge:testDebugUnitTest --no-daemon -PreactNativeArchitectures=arm64-v8a
-
-      - name: Build release APK
-        working-directory: app/android
-        # Seeker is arm64; building one CPU type instead of four keeps time and disk down.
-        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
+        env:
+          CMAKE_C_COMPILER_LAUNCHER: ccache
+          CMAKE_CXX_COMPILER_LAUNCHER: ccache
+        run: >
+          ./gradlew :peek-edge:testReleaseUnitTest assembleRelease
+          --no-daemon --build-cache --parallel -PreactNativeArchitectures=arm64-v8a
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
