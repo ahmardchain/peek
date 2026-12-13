@@ -22,7 +22,8 @@ Device: ______  Android: ______  Build: ______  Date: ______
 | Handle visible, app below still scrolls and taps normally | | | |
 | Swipe in opens the panel within ~200ms, haptic tick | | | |
 | Tap on the handle opens the panel | | | |
-| Drag the handle vertically; position kept after reopening | | | |
+| Hold the handle briefly, then drag it vertically; position kept after reopening | | | |
+| A quick inward swipe opens even when it starts slightly diagonal (gesture navigation on) | | | |
 | Paste reads the clipboard and checks | | | |
 | Keyboard opens in the paste field | | | |
 | Tap outside closes; Back closes; swipe towards the edge closes | | | |

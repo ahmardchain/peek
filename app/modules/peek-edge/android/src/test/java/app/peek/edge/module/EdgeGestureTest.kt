@@ -17,8 +17,8 @@ class EdgeGestureTest {
   }
 
   @Test fun swipeInwardFromRightOpensAtThreshold() {
-    assertEquals(Action.NONE, EdgeGesture.classifyHandle(-23f, 0f, 200, Side.RIGHT))
-    assertEquals(Action.OPEN, EdgeGesture.classifyHandle(-24f, 0f, 200, Side.RIGHT))
+    assertEquals(Action.NONE, EdgeGesture.classifyHandle(-15f, 0f, 200, Side.RIGHT))
+    assertEquals(Action.OPEN, EdgeGesture.classifyHandle(-16f, 0f, 200, Side.RIGHT))
   }
 
   @Test fun swipeOutwardDoesNotOpen() {
@@ -34,8 +34,16 @@ class EdgeGestureTest {
     assertEquals(Action.DRAG, EdgeGesture.classifyHandle(-5f, 40f, 400, Side.RIGHT))
   }
 
-  @Test fun diagonalMostlyVerticalDragsInsteadOfOpening() {
-    assertEquals(Action.DRAG, EdgeGesture.classifyHandle(-30f, 60f, 200, Side.RIGHT))
+  @Test fun quickDiagonalSwipeOpens() {
+    assertEquals(Action.OPEN, EdgeGesture.classifyHandle(-30f, 50f, 150, Side.RIGHT))
+  }
+
+  @Test fun quickVerticalFlickDoesNotDrag() {
+    assertEquals(Action.NONE, EdgeGesture.classifyHandle(-3f, 30f, 150, Side.RIGHT))
+  }
+
+  @Test fun steepSlowMoveDrags() {
+    assertEquals(Action.DRAG, EdgeGesture.classifyHandle(-20f, 80f, 500, Side.RIGHT))
   }
 
   @Test fun panelClosesOnOutwardSwipeOnly() {
