@@ -24,7 +24,7 @@ jobs:
     env:
       # Public URLs, not secrets. No API key goes into the APK.
       EXPO_PUBLIC_PEEK_API_URL: ${{ vars.PEEK_API_URL || 'https://peek-cyan.vercel.app' }}
-      EXPO_PUBLIC_DAPP_URI: https://github.com/${{ github.repository }}
+      EXPO_PUBLIC_DAPP_URI: https://trypeek.site
     steps:
       # A React Native release build needs more disk than the runner leaves free. Remove toolchains we don't use.
       - name: Free disk space

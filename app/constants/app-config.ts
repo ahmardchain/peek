@@ -5,8 +5,12 @@ const API_URL = (process.env.EXPO_PUBLIC_PEEK_API_URL ?? '').replace(/\/$/, '')
 
 export class AppConfig {
   static apiUrl = API_URL
-  // Wallets show this URI on the consent screen. Set it to the project's public https URL (e.g. the GitHub repo).
-  static identity: DappIdentity = { name: 'Peek', uri: process.env.EXPO_PUBLIC_DAPP_URI ?? 'https://github.com' }
+  // Wallets show this site and its icon on the consent screen. The icon path is relative to the URI.
+  static identity: DappIdentity = {
+    name: 'Peek',
+    uri: process.env.EXPO_PUBLIC_DAPP_URI ?? 'https://trypeek.site',
+    icon: 'assets/icon.png',
+  }
   // Mainnet only. RPC goes through the Peek API's allow-listed /rpc route, so no RPC key ships in the app.
   static networks: SolanaCluster[] = [createSolanaMainnet({ url: `${API_URL}/rpc` })]
 }
