@@ -140,7 +140,7 @@ Peek has **no Accessibility service and never reads the screen**. It only sees w
 
 ## Screenshots
 
-Real screenshots from a Seeker, with live data.
+Real screenshots from an Android phone (Samsung), with live data.
 
 | Portfolio over X | Copycat verdict | Real verdict | Token page |
 |---|---|---|---|
