@@ -4,9 +4,7 @@
 
 Peek is a native Android app for the Solana Seeker. A thin handle sits on the edge of your screen inside any app (Telegram, X, WhatsApp, your wallet). Swipe it and a panel slides out with your portfolio (what your holdings are worth, what moved them today with a 24h price line, realised and unrealised PnL, recent trades), your watchlist (SKR pinned first), a paste box that tells you in one tap whether a token is the real one or a copycat, and Buy buttons that open your own wallet to sign a real Jupiter swap on mainnet. The app's Home screen shows the same portfolio summary (PnL, your five biggest tokens, what moved them with price lines), and its Portfolio screen lists every holding.
 
-<!-- TODO before submission: 20-second GIF of the swipe inside Telegram -->
-
-Built for the Long Tail hackathon (CoinGecko × Superteam), Seeker Mobile Apps track.
+Built for the Long Tail hackathon (CoinGecko × Superteam), Seeker Mobile Apps track. Scaffolded from Solana Mobile's official `expo-kit-minimal` template (`npx solana-mobile@latest create`). Release-signed with its own key and submitted to the Solana dApp Store.
 
 ---
 
@@ -19,10 +17,10 @@ With **Fake Wallet** (no funds needed):
 1. Install the APK and open Peek.
 2. Tap **Connect wallet and sign in**. Approve the connection in Fake Wallet, then sign the "Sign in to Peek" message. This is the Mobile Wallet Adapter connect-and-sign flow; the signature is verified on the device.
 3. Tap **Allow "Display over other apps"**, enable Peek, come back, turn on the edge. Open any app and swipe left from the right edge (or tap the handle).
-4. Paste the real token below and see **Real**. Paste the copycat and see **Copycat** with "The real $BONK is DezX…B263".
+4. Paste the real token below and see **Real**. Paste the copycat and see **Copycat** with "The real $SKR is SKRb…ZhW3" and a **Check the real one** button.
 5. Tap **Buy $1**. Peek opens, checks the guardrails, and asks Jupiter for a quote. Fake Wallet has no mainnet funds, so the quote's simulation fails and Peek says so instead of sending anything.
 
-> Buying needs a funded mainnet wallet. The demo video shows a real $1 buy, with its Solscan link (see [docs/EVIDENCE.md](docs/EVIDENCE.md)).
+> Buying needs a funded mainnet wallet.
 
 With a real wallet (Seed Vault, Phantom, Solflare) holding at least $2 of SOL, the full buy works.
 
@@ -30,8 +28,9 @@ With a real wallet (Seed Vault, Phantom, Solflare) holding at least $2 of SOL, t
 
 | | Address | Checked |
 |---|---|---|
-| Real: BONK | `DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263` | 2026-12-13 (CoinGecko coin id `bonk`) |
-| Copycat | <!-- TODO: an unlisted Solana token using the BONK name, from CoinGecko pool search --> | |
+| Real: SKR | `SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3` | 2026-12-14, shows Real (listed on CoinGecko) |
+| Copycat: $SKR | `2Q1vCwW9hN2bcC8a8d4qhZgMyegMgZHPm2E6ivQpeyo2` | 2026-12-14, shows Copycat (unlisted, uses the SKR name) |
+| Real: JUP | `JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN` | 2026-12-14, shows Real |
 
 ---
 
