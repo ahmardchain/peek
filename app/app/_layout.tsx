@@ -1,9 +1,15 @@
+import { useCallback, useState } from 'react'
 import { Stack } from 'expo-router'
+import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
 import 'react-native-reanimated'
 import { AppProviders } from '@/components/app-providers'
 import { GlassProvider } from '@/src/ui/glass'
+import { LoadingScreen } from '@/src/ui/loading-screen'
 import { useTheme } from '@/src/ui/theme'
+
+// The native splash stays up until the animated loading screen has drawn, so there is no blank frame between them.
+SplashScreen.preventAutoHideAsync().catch(() => {})
 
 function Screens() {
   const t = useTheme()
@@ -32,9 +38,12 @@ function Screens() {
 }
 
 export default function RootLayout() {
+  const [loading, setLoading] = useState(true)
+  const done = useCallback(() => setLoading(false), [])
   return (
     <AppProviders>
       <Screens />
+      {loading && <LoadingScreen onDone={done} />}
     </AppProviders>
   )
 }

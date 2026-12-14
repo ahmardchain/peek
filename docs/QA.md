@@ -5,6 +5,7 @@ Run on a real Android device (Seeker if possible) with the release APK. Tick eac
 Device: ______  Android: ______  Build: ______  Date: ______
 
 ## Onboarding and wallet
+- [ ] Launch: plain dark splash, then the 2-second loading animation (edge swipe, logo, "Peek", "Crypto edge panel"), then the app; with Remove animations on, the final frame shows briefly instead
 - [ ] Fresh install: Connect wallet and sign in works with Fake Wallet
 - [ ] Declining the connection or signature shows an error and nothing breaks
 - [ ] With a wallet holding a Seeker Genesis Token: "Seeker verified" shows on Home
