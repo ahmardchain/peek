@@ -15,6 +15,29 @@ const MAX_TRADES = 5
 const MOVERS = 3
 // Skip dust tokens whose pools hold almost nothing (CoinGecko's reserve_in_usd_min filter).
 export const MIN_RESERVE_USD = 1000
+// Movers are the holdings that moved most in dollars today. Moves under a cent still count (a small wallet
+// may have nothing bigger) and the app and panel show them as "<$0.01"; a holding that didn't move, or a
+// stablecoin, is left out.
+
+// Stablecoins never count as movers: their 24h "move" is just peg noise. Known Solana mints, plus any token
+// with a stablecoin symbol that is priced at about $1 (so a fake "USDC" worth nothing is not hidden).
+export const STABLE_MINTS = new Set([
+  'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', // USDC
+  'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB', // USDT
+  '2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo', // PYUSD
+  'USDSwr9ApdHk5bvJKMjzff41FfuX8bSxdKcR81vTwcA', // USDS
+  'USD1ttGY1N17NEEHLmELoaybftRBUSErhqYiQzvEmuB', // USD1
+])
+const STABLE_SYMBOLS = new Set(['USDC', 'USDT', 'PYUSD', 'USDS', 'USD1', 'USDG', 'USDE', 'FDUSD', 'DAI', 'USDH', 'UXD', 'EURC'])
+
+export function isStablecoin(h: Pick<Holding, 'mint' | 'symbol' | 'priceUsd'>): boolean {
+  if (STABLE_MINTS.has(h.mint)) return true
+  const sym = h.symbol.toUpperCase()
+  if (!STABLE_SYMBOLS.has(sym) || h.priceUsd == null) return false
+  // EURC tracks the euro, not the dollar.
+  const peg = sym === 'EURC' ? null : 1
+  return peg === null ? h.priceUsd > 0.8 && h.priceUsd < 1.4 : Math.abs(h.priceUsd - peg) < 0.03
+}
 
 export interface Holding {
   mint: string
@@ -120,7 +143,7 @@ export function mapHoldings(balancesBody: Json, pnlBody: Json | null): Holding[]
 
 export function pickMovers(holdings: Holding[], n = MOVERS): Omit<Mover, 'spark'>[] {
   return holdings
-    .filter((h) => !h.overLiquidity && h.change24hUsd != null && h.change24hUsd !== 0)
+    .filter((h) => !h.overLiquidity && !isStablecoin(h) && h.change24hUsd != null && h.change24hUsd !== 0)
     .sort((a, b) => Math.abs(b.change24hUsd!) - Math.abs(a.change24hUsd!))
     .slice(0, n)
     .map((h) => ({ mint: h.mint, symbol: h.symbol, change24hUsd: h.change24hUsd!, change24hPct: h.change24hPct }))

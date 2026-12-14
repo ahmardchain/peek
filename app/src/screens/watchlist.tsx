@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { api, describeError } from '@/src/api/client'
 import type { WatchItem } from '@/src/store/storage'
 import { Card, ErrorText, formatPct, formatPrice, Label, Num } from '@/src/ui/components'
 import { useTheme, VERDICT_COLORS } from '@/src/ui/theme'
+import { TokenLogo } from '@/src/ui/token-logo'
 import { formatUsd } from '@/src/verdict/verdict'
 import { SKR_MINT } from '@/constants/app-config'
 
@@ -37,9 +38,13 @@ export function Watchlist({ items }: { items: WatchItem[] }) {
         return (
           <Pressable key={item.mint} style={styles.row} onPress={() => router.push(`/token/${item.mint}`)} accessibilityRole="button">
             <View style={styles.left}>
-              {item.imageUrl ? <Image source={{ uri: item.imageUrl }} style={styles.logo} /> : <View style={[styles.logo, { backgroundColor: t.border }]} />}
-              <Text style={{ color: t.text, fontWeight: '600', fontSize: 15 }}>{item.symbol}</Text>
-              {item.mint === SKR_MINT ? <Text style={{ color: t.muted, fontSize: 11 }}>PINNED</Text> : null}
+              <TokenLogo mint={item.mint} symbol={item.symbol} imageUrl={item.imageUrl} />
+              <View style={styles.name}>
+                <Text numberOfLines={1} style={{ color: t.text, fontWeight: '600', fontSize: 15 }}>
+                  {item.symbol}
+                </Text>
+                {item.mint === SKR_MINT ? <Text style={{ color: t.muted, fontSize: 10 }}>PINNED</Text> : null}
+              </View>
             </View>
             <View style={styles.right}>
               <Num>{prices.isLoading ? '…' : row ? formatPrice(row.priceUsd) : '—'}</Num>
@@ -58,7 +63,8 @@ export function Watchlist({ items }: { items: WatchItem[] }) {
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', justifyContent: 'space-between' },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },
-  left: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  right: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  logo: { width: 24, height: 24, borderRadius: 12 },
+  // The name side shrinks (and truncates) so it never runs into the price.
+  left: { flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1, minWidth: 0, marginRight: 8 },
+  name: { flexShrink: 1, minWidth: 0 },
+  right: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 0 },
 })

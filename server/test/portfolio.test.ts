@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mapHoldings, mapSpark, mapTrades, pickMovers, portfolio, priceMoveUsd, WSOL } from '../src/portfolio'
+import { isStablecoin, mapHoldings, mapSpark, mapTrades, pickMovers, portfolio, priceMoveUsd, WSOL } from '../src/portfolio'
 import type { Env } from '../src/env'
 
 // Test fixtures in the shape CoinGecko documents for its wallet endpoints. Not real wallet data.
@@ -81,6 +81,24 @@ describe('portfolio mapping', () => {
 
   it('ranks movers by the size of their $ move, up or down', () => {
     expect(pickMovers(mapHoldings(balances, pnl)).map((m) => m.symbol)).toEqual(['SOL', 'SKR'])
+  })
+
+  it('never lists a stablecoin as a mover', () => {
+    const usdc = { ...mapHoldings(balances, pnl)[0], mint: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', symbol: 'USDC', priceUsd: 0.9993, change24hUsd: 0.5, overLiquidity: false }
+    expect(pickMovers([usdc]).map((m) => m.symbol)).toEqual([])
+  })
+
+  it('spots stablecoins by mint, or by symbol only when priced near $1', () => {
+    expect(isStablecoin({ mint: 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB', symbol: 'USDT', priceUsd: 1 })).toBe(true)
+    expect(isStablecoin({ mint: 'other', symbol: 'usdg', priceUsd: 1.001 })).toBe(true)
+    // A fake "USDC" worth nothing is a real move, not peg noise.
+    expect(isStablecoin({ mint: 'fake', symbol: 'USDC', priceUsd: 0.0001 })).toBe(false)
+    expect(isStablecoin({ mint: SKR, symbol: 'SKR', priceUsd: 0.008 })).toBe(false)
+  })
+
+  it('keeps sub-cent movers but leaves out holdings that did not move', () => {
+    const h = mapHoldings(balances, pnl).map((x) => ({ ...x, change24hUsd: x.symbol === 'SOL' ? -0.004 : 0 }))
+    expect(pickMovers(h).map((m) => m.symbol)).toEqual(['SOL'])
   })
 
   it('maps trades, skips anomalous ones, and names tokens', () => {

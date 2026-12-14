@@ -1,9 +1,12 @@
 import { useRouter } from 'expo-router'
-import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { useState } from 'react'
+import { Linking, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useSeekerWallet } from '@/components/seeker-wallet-provider'
 import { useEdge } from '@/src/screens/use-edge'
+import { parseSlippageInput } from '@/src/buy/amounts'
 import { InputToken, useSettings } from '@/src/store/storage'
-import { Attribution, Body, Button, Card, Label, Num, Pill } from '@/src/ui/components'
+import { Attribution, Body, Button, Card, ErrorText, Label, Num, Pill } from '@/src/ui/components'
+import { useTheme } from '@/src/ui/theme'
 import { GUARDRAILS, THRESHOLDS } from '@/src/verdict/thresholds'
 import { formatUsd } from '@/src/verdict/verdict'
 
@@ -17,12 +20,23 @@ function Choice<T extends string | number>({ options, value, onChange, format }:
   )
 }
 
+const SLIPPAGE_PRESETS = [50, 100, 200, 300]
+
 export default function SettingsScreen() {
+  const t = useTheme()
   const settings = useSettings()
   const wallet = useSeekerWallet()
   const edge = useEdge()
   const router = useRouter()
   const s = settings.value
+  // A typed default slippage. Saved only when it's a valid value; otherwise the error shows and the old default stays.
+  const [typedSlip, setTypedSlip] = useState<string | null>(null)
+  const shownSlip = typedSlip ?? (SLIPPAGE_PRESETS.includes(s.slippageBps) ? '' : String(s.slippageBps / 100))
+  const typedBps = typedSlip ? parseSlippageInput(typedSlip) : NaN
+  const slipError =
+    typedSlip && !(Number.isInteger(typedBps) && typedBps >= 1 && typedBps <= GUARDRAILS.maxSlippageBps)
+      ? `Slippage must be between 0.01% and ${GUARDRAILS.maxSlippageBps / 100}%. Keeping ${s.slippageBps / 100}%.`
+      : null
   const update = async (patch: Partial<typeof s>) => {
     await settings.set((prev) => ({ ...prev, ...patch }))
     // Restart the edge so side and handle height take effect.
@@ -38,7 +52,30 @@ export default function SettingsScreen() {
         <Label>Per-trade cap</Label>
         <Choice options={[1, 5, 10, 25, GUARDRAILS.maxCapUsd]} value={s.capUsd} onChange={(v) => update({ capUsd: v })} format={(v) => `$${v}`} />
         <Label>Slippage</Label>
-        <Choice options={[50, 100, 200, 300]} value={s.slippageBps} onChange={(v) => update({ slippageBps: v })} format={(v) => `${v / 100}%`} />
+        <Choice
+          options={SLIPPAGE_PRESETS}
+          value={shownSlip ? -1 : s.slippageBps}
+          onChange={(v) => {
+            setTypedSlip(null)
+            update({ slippageBps: v })
+          }}
+          format={(v) => `${v / 100}%`}
+        />
+        <TextInput
+          value={shownSlip}
+          onChangeText={(text) => {
+            setTypedSlip(text)
+            const bps = parseSlippageInput(text)
+            if (Number.isInteger(bps) && bps >= 1 && bps <= GUARDRAILS.maxSlippageBps) update({ slippageBps: bps })
+          }}
+          placeholder={`Other slippage %, up to ${GUARDRAILS.maxSlippageBps / 100}%`}
+          placeholderTextColor={t.muted}
+          keyboardType="decimal-pad"
+          inputMode="decimal"
+          accessibilityLabel="Default slippage in percent"
+          style={[styles.input, { color: t.text, borderColor: shownSlip ? t.text : t.border }]}
+        />
+        {slipError ? <ErrorText>{slipError}</ErrorText> : null}
         <Label>Pay with</Label>
         <Choice<InputToken> options={['SOL', 'USDC', 'SKR']} value={s.inputToken} onChange={(v) => update({ inputToken: v })} />
       </Card>
@@ -95,4 +132,5 @@ export default function SettingsScreen() {
 const styles = StyleSheet.create({
   content: { padding: 16, gap: 12 },
   row: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
+  input: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, minHeight: 48, fontSize: 15 },
 })

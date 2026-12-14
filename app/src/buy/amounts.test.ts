@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatUnits, usdToBaseUnits } from './amounts'
+import { formatBuyUsd, formatUnits, parseSlippageInput, parseUsdInput, usdToBaseUnits } from './amounts'
 
 describe('usdToBaseUnits', () => {
   it('sizes $5 of SOL at $200 as 0.025 SOL', () => {
@@ -21,4 +21,36 @@ describe('formatUnits', () => {
     expect(formatUnits('1', 9)).toBe('0.000000001')
     expect(formatUnits('0', 6)).toBe('0')
   })
+})
+
+describe('parseUsdInput', () => {
+  it.each([
+    ['5', 5],
+    ['2.5', 2.5],
+    ['$3', 3],
+    [' 1,50 ', 1.5],
+    ['.75', 0.75],
+    ['4.', 4],
+  ])('reads %j as %d', (text, want) => expect(parseUsdInput(text)).toBe(want))
+
+  it.each(['', 'abc', '1.234', '-2', '1e3', '$', '2..5'])('rejects %j', (text) => expect(parseUsdInput(text)).toBeNaN())
+})
+
+describe('formatBuyUsd', () => {
+  it('shows cents only when there are some', () => {
+    expect(formatBuyUsd(5)).toBe('$5')
+    expect(formatBuyUsd(2.5)).toBe('$2.50')
+  })
+})
+
+describe('parseSlippageInput', () => {
+  it.each([
+    ['1', 100],
+    ['0.5', 50],
+    ['1,5%', 150],
+    ['.25', 25],
+    ['3%', 300],
+  ])('reads %j as %d bps', (text, want) => expect(parseSlippageInput(text)).toBe(want))
+
+  it.each(['', 'abc', '0.125', '-1', '%'])('rejects %j', (text) => expect(parseSlippageInput(text)).toBeNaN())
 })

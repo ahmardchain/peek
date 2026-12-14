@@ -2,8 +2,9 @@
 import { GUARDRAILS as G } from '@/src/verdict/thresholds'
 import type { Verdict } from '@/src/verdict/verdict'
 import { formatUsd } from '@/src/verdict/verdict'
+import { formatBuyUsd } from './amounts'
 
-export type BlockCode = 'copycat' | 'over_cap' | 'price_impact' | 'low_liquidity' | 'stale_quote' | 'no_transaction' | 'bad_amount'
+export type BlockCode = 'copycat' | 'over_cap' | 'price_impact' | 'low_liquidity' | 'stale_quote' | 'no_transaction' | 'bad_amount' | 'bad_slippage'
 
 export interface Block {
   code: BlockCode
@@ -14,6 +15,8 @@ export interface GuardInput {
   verdict: Pick<Verdict, 'label' | 'liquidityUsd'>
   amountUsd: number
   capUsd: number
+  // Basis points (100 = 1%). Optional so older callers keep working.
+  slippageBps?: number
   quote?: { priceImpactPct: number; quotedAt: number; hasTransaction: boolean; simulationError: string | null }
   now: number
 }
@@ -24,12 +27,14 @@ export function clampCap(capUsd: number): number {
 }
 
 // Checks that do not need a quote: run before fetching one.
-export function preQuoteBlocks({ verdict, amountUsd, capUsd }: Omit<GuardInput, 'quote' | 'now'>): Block[] {
+export function preQuoteBlocks({ verdict, amountUsd, capUsd, slippageBps }: Omit<GuardInput, 'quote' | 'now'>): Block[] {
   const blocks: Block[] = []
   const cap = clampCap(capUsd)
+  if (slippageBps !== undefined && !(Number.isInteger(slippageBps) && slippageBps >= 1 && slippageBps <= G.maxSlippageBps))
+    blocks.push({ code: 'bad_slippage', message: `Slippage must be between 0.01% and ${G.maxSlippageBps / 100}%.` })
   if (verdict.label === 'Copycat') blocks.push({ code: 'copycat', message: 'Peek blocks buying a copycat. Check the real token instead.' })
   if (!Number.isFinite(amountUsd) || amountUsd <= 0) blocks.push({ code: 'bad_amount', message: 'Enter an amount above $0.' })
-  else if (amountUsd > cap) blocks.push({ code: 'over_cap', message: `${formatUsd(amountUsd)} is over your ${formatUsd(cap)} per-trade cap.` })
+  else if (amountUsd > cap) blocks.push({ code: 'over_cap', message: `${formatBuyUsd(amountUsd)} is over your ${formatBuyUsd(cap)} per-trade cap.` })
   if (verdict.liquidityUsd === null || verdict.liquidityUsd < G.minLiquidityUsd)
     blocks.push({
       code: 'low_liquidity',

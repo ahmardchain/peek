@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy Policy · Peek</title>
+  <meta name="description" content="How Peek handles your data: no account, no tracking, no screen reading.">
+  <meta name="theme-color" content="#161513">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="nav scrolled">
+    <div class="nav-inner">
+      <a class="brand" href="./" aria-label="Peek home"><img src="assets/icon.png" alt="" width="28" height="28"><span>Peek</span></a>
+      <nav class="nav-links" aria-label="Legal">
+        <a href="privacy.html">Privacy Policy</a>
+        <a href="terms.html">Terms of Use</a>
+      </nav>
+    </div>
+  </header>
+  <main class="legal">
+    <p class="eyebrow">Last updated December 13, 2026</p>
+    <h1>Privacy Policy</h1>
+    <p class="lede">Peek is built to know as little about you as possible. There is no account, no tracking and no screen reading. This page explains exactly what the Peek app, the Peek server and this website handle.</p>
+
+    <h2>The short version</h2>
+    <ul>
+      <li>No sign-up, no email, no phone number, no name.</li>
+      <li>No analytics, no ads and no crash-reporting tools in the app or on this website.</li>
+      <li>Peek never reads your screen. It has no Accessibility service. It only sees what you paste or type into the panel.</li>
+      <li>Peek never holds your private keys or seed phrase. Your wallet app signs every transaction.</li>
+    </ul>
+
+    <h2>What the app sends to the Peek server</h2>
+    <p>To answer you, the app sends requests to the Peek server. The server does not keep a database of them. They contain:</p>
+    <ul>
+      <li><b>Token addresses</b> you paste or type to check, and the tokens on your watchlist, so the server can look up prices, liquidity and verdicts.</li>
+      <li><b>Your public wallet address</b>, if you connect a wallet, so the server can show your portfolio, PnL, recent trades, your .skr name and whether you hold the Seeker Genesis Token.</li>
+      <li><b>Swap details</b> when you buy: the tokens, the amount and your public wallet address, so a quote and an unsigned transaction can be built for your wallet to sign.</li>
+      <li><b>Signed transactions and read-only blockchain queries</b>, which are passed on to the Solana network.</li>
+    </ul>
+    <p>A public wallet address is not secret: anyone can look it up on the blockchain. It still identifies your on-chain activity, so only connect a wallet you are comfortable checking this way.</p>
+
+    <h2>Who else receives that data</h2>
+    <p>The Peek server passes these requests on to the services that provide the answers:</p>
+    <ul>
+      <li><b>CoinGecko</b>: token prices, liquidity, pools, same-name tokens, and wallet balances, PnL and trades.</li>
+      <li><b>Jupiter</b>: swap quotes and transactions.</li>
+      <li><b>A Solana RPC provider</b>: blockchain reads and sending your signed transactions.</li>
+      <li><b>Vercel</b>, which hosts the Peek server and this website. Like any web host, it may keep standard request logs (such as IP address, time and the address requested, which can include a token or wallet address) for a limited time.</li>
+    </ul>
+    <p>Each of these services handles data under its own privacy policy. Peek does not sell or share your data with anyone else.</p>
+
+    <h2>What stays on your phone</h2>
+    <p>Your watchlist, your connected wallet address, your buy limit and panel settings (such as which side the handle sits on) are stored only on your device. Uninstalling Peek or clearing its storage deletes them. Disconnecting your wallet removes the address.</p>
+
+    <h2>Permissions</h2>
+    <ul>
+      <li><b>Display over other apps</b>: shows the edge handle and the panel on top of the app you are using.</li>
+      <li><b>Foreground service and notifications</b>: keeps the edge handle running and shows the notification Android requires for it.</li>
+      <li><b>Clipboard</b>: read only when you tap Paste in the panel.</li>
+      <li><b>Vibration</b>: a short buzz when the panel opens.</li>
+    </ul>
+    <p>Peek does not ask for your contacts, location, camera, microphone or files.</p>
+
+    <h2>This website</h2>
+    <p>This site sets no cookies and runs no analytics. It loads live token data from the Peek server in your browser. The example balance shown in the demo is made up and labelled as an example.</p>
+
+    <h2>Children</h2>
+    <p>Peek is not meant for anyone under 18.</p>
+
+    <h2>Changes</h2>
+    <p>If this policy changes, the new version will be posted here with a new date.</p>
+
+    <h2>Contact</h2>
+    <p>Questions about privacy: message <a href="https://x.com/usepeek" target="_blank" rel="noopener">@usepeek on X</a>.</p>
+  </main>
+  <footer class="foot">
+    <div class="foot-inner">
+      <div class="brand"><img src="assets/icon.png" alt="" width="24" height="24"><span>Peek</span></div>
+      <p>Built for the Long Tail hackathon (CoinGecko × Superteam).</p>
+      <nav aria-label="Footer">
+        <a href="privacy.html">Privacy Policy</a>
+        <a href="terms.html">Terms of Use</a>
+        <a href="https://www.coingecko.com" target="_blank" rel="noopener">Data by CoinGecko</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

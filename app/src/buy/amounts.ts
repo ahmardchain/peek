@@ -24,3 +24,24 @@ export function formatUnits(base: string, decimals: number, maxFraction = 6): st
   const w = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
   return `${neg ? '-' : ''}${w}${frac ? `.${frac}` : ''}`
 }
+
+// Reads a typed dollar amount ("2.5", "$3", "1,50"). Returns NaN for anything that isn't a plain
+// amount with at most two decimals, so the guardrails block it with "Enter an amount above $0."
+export function parseUsdInput(text: string): number {
+  const s = text.trim().replace(/^\$/, '').replace(',', '.').trim()
+  if (!/^\d+(\.\d{0,2})?$|^\.\d{1,2}$/.test(s)) return NaN
+  return Number(s)
+}
+
+// A buy amount in dollars: "$5" for whole amounts, "$2.50" otherwise.
+export function formatBuyUsd(n: number): string {
+  return Number.isInteger(n) ? `$${n}` : `$${n.toFixed(2)}`
+}
+
+// Reads a typed slippage percentage ("1", "0.5", "1,5%") as basis points (100 = 1%).
+// Returns NaN for anything else; the guardrails then block it with the allowed range.
+export function parseSlippageInput(text: string): number {
+  const s = text.trim().replace(/%$/, '').replace(',', '.').trim()
+  if (!/^\d+(\.\d{0,2})?$|^\.\d{1,2}$/.test(s)) return NaN
+  return Math.round(Number(s) * 100)
+}

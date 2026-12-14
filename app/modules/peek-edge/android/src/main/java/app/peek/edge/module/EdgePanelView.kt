@@ -223,11 +223,13 @@ class EdgePanelView(
         val m = movers.getJSONObject(i)
         val usd = m.optNullableDouble("change24hUsd")
         val line = row().apply { minimumHeight = dp(36); gravity = Gravity.CENTER_VERTICAL }
-        line.addView(text(m.optString("symbol"), 14f, cText, bold = true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        line.addView(logo(m.getString("mint"), m.optString("symbol"), size = 22), logoParams(22))
+        line.addView(text(m.optString("symbol"), 14f, cText, bold = true).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         val spark = m.optJSONArray("spark")
         if (spark != null && spark.length() >= 2) {
           val values = (0 until spark.length()).map { spark.getDouble(it) }
-          val up = values.last() >= values.first()
+          // Colour by today's change, like the number next to it; the line's own ends can disagree when CoinGecko returns fewer hours.
+          val up = (usd ?: (values.last() - values.first())) >= 0
           line.addView(SparklineView(context, values, if (up) VERDICT_REAL else VERDICT_COPYCAT), LinearLayout.LayoutParams(dp(64), dp(22)).apply { marginEnd = dp(8) })
         }
         line.addView(num(usd?.let { fmtSignedMoney(it) } ?: "—", signColor(usd)).apply { textSize = 14f; minWidth = dp(64); gravity = Gravity.END })
@@ -302,11 +304,13 @@ class EdgePanelView(
     for (item in items) {
       val r = byMint[item.mint]
       val line = row().apply { minimumHeight = dp(40); gravity = Gravity.CENTER_VERTICAL }
-      line.addView(text(item.symbol, 15f, cText, bold = true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-      line.addView(num(fmtPrice(r?.optNullableDouble("priceUsd")), cText))
+      line.addView(logo(item.mint, item.symbol), logoParams())
+      // Smaller numbers with gaps between them, so the name keeps room and the columns never touch.
+      line.addView(text(item.symbol, 15f, cText, bold = true).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END; minWidth = dp(48) }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+      line.addView(num(fmtPrice(r?.optNullableDouble("priceUsd")), cText).apply { textSize = 13f }, gap(6))
       val ch = r?.optNullableDouble("change24hPct")
-      line.addView(num(fmtPct(ch), if (ch == null) cMuted else if (ch >= 0) VERDICT_REAL else VERDICT_COPYCAT).apply { minWidth = dp(64); gravity = Gravity.END })
-      line.addView(num(r?.optNullableDouble("liquidityUsd")?.let { fmtUsd(it) } ?: "", cMuted).apply { minWidth = dp(56); gravity = Gravity.END })
+      line.addView(num(fmtPct(ch), if (ch == null) cMuted else if (ch >= 0) VERDICT_REAL else VERDICT_COPYCAT).apply { textSize = 12f; minWidth = dp(50); gravity = Gravity.END }, gap(10))
+      line.addView(num(r?.optNullableDouble("liquidityUsd")?.let { fmtUsd(it) } ?: "", cMuted).apply { textSize = 12f; minWidth = dp(44); gravity = Gravity.END }, gap(10))
       line.setOnClickListener { open("peek://token/${item.mint}") }
       watchBox.addView(line)
     }
@@ -355,6 +359,10 @@ class EdgePanelView(
       setPadding(dp(12), dp(12), dp(12), dp(12))
     }
     val top = row().apply { gravity = Gravity.CENTER_VERTICAL }
+    // /check already says whether there's a logo; remember that answer either way.
+    val imageUrl = c.optNullableString("imageUrl")
+    if (imageUrl == null) TokenLogos.remember(context, mint, null)
+    top.addView(logo(mint, symbol ?: "?", imageUrl, size = 28), logoParams(28))
     top.addView(text(symbol?.let { "$" + it.uppercase(Locale.US) } ?: shortMint(mint), 17f, cText, bold = true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
     top.addView(chip(label))
     card.addView(top)
@@ -402,6 +410,17 @@ class EdgePanelView(
   private fun px2dp(px: Float) = px / resources.displayMetrics.density
   private fun weight() = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
   private fun spacer(w: Int) = View(context).apply { layoutParams = LinearLayout.LayoutParams(dp(w), 1) }
+  // A round logo that fills in when the image arrives; the first letter shows until then.
+  private fun logo(mint: String, symbol: String, knownUrl: String? = null, size: Int = 24): View {
+    val v = TokenLogoView(context, symbol, dp(size), cBorder, cText)
+    TokenLogos.load(context, api, mint, knownUrl) { v.setLogo(it) }
+    return v
+  }
+
+  private fun logoParams(size: Int = 24) = LinearLayout.LayoutParams(dp(size), dp(size)).apply { marginEnd = dp(10) }
+
+  private fun gap(startDp: Int) = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(startDp) }
+
   private fun row() = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(4), 0, dp(4)) }
 
   // Window background: the graphite tint. Its rounded shape is also the shape of the window blur.
@@ -499,10 +518,17 @@ class EdgePanelView(
       }
     }
 
-    fun fmtMoney(n: Double): String = String.format(Locale.US, "$%,.2f", n)
+    // Dust (more than zero but under a cent) reads "<$0.01" rather than a misleading "$0.00".
+    fun fmtMoney(n: Double): String =
+      if (n != 0.0 && abs(n) < 0.01) (if (n < 0) "\u2212" else "") + "<$0.01" else String.format(Locale.US, "$%,.2f", n)
 
-    // "+$12.34" / "−$3.25" (a real minus sign).
-    fun fmtSignedMoney(n: Double): String = (if (n < 0) "\u2212" else "+") + fmtMoney(abs(n))
+    // "+$12.34" / "−$3.25" (a real minus sign); "±$0.00" when the move rounds to nothing.
+    fun fmtSignedMoney(n: Double): String = when {
+      n == 0.0 -> "\u00B1$0.00"
+      // A real move that rounds to nothing still shows its direction.
+      abs(n) < 0.005 -> (if (n < 0) "\u2212" else "+") + "<$0.01"
+      else -> (if (n < 0) "\u2212" else "+") + String.format(Locale.US, "$%,.2f", abs(n))
+    }
 
     // "5m", "3h", "2d" since an ISO-8601 UTC time; "" if it can't be read.
     fun timeAgo(iso: String, now: Long = System.currentTimeMillis()): String {

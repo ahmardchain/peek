@@ -2,7 +2,7 @@
   "expo": {
     "name": "Peek",
     "slug": "peek",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "peek",
@@ -19,6 +19,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "app.peek.edge",
+      "versionCode": 2,
       "permissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.FOREGROUND_SERVICE",
@@ -53,7 +54,8 @@
           }
         }
       ],
-      "expo-web-browser"
+      "expo-web-browser",
+      "./plugins/with-release-signing"
     ],
     "experiments": {
       "reactCompiler": true,

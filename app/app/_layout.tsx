@@ -24,6 +24,7 @@ function Screens() {
         <Stack.Screen name="token/[mint]" options={{ title: 'Token' }} />
         <Stack.Screen name="buy" options={{ title: 'Buy', presentation: 'modal' }} />
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+        <Stack.Screen name="portfolio" options={{ title: 'Portfolio' }} />
       </Stack>
       <StatusBar style={t.dark ? 'light' : 'dark'} />
     </GlassProvider>

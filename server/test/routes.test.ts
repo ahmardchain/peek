@@ -21,6 +21,12 @@ describe('routing', () => {
     }
   })
 
+  it('lets other sites read GET routes but not POST routes', async () => {
+    expect((await handle(req('/health'), env)).headers.get('access-control-allow-origin')).toBe('*')
+    const post = await handle(req('/rpc', { method: 'POST', body: JSON.stringify({ id: 1, method: 'sendTransaction' }) }), env)
+    expect(post.headers.get('access-control-allow-origin')).toBeNull()
+  })
+
   it('validates portfolio wallet addresses', async () => {
     expect((await handle(req('/portfolio/not-an-address'), env)).status).toBe(400)
     expect((await handle(req('/portfolio/a/b'), env)).status).toBe(404)
