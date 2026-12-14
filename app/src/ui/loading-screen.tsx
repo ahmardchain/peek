@@ -1,4 +1,4 @@
-// Animated loading screen shown over the app for two seconds at launch: the edge handle swipes in, the brackets
+// Animated loading screen shown over the app for four seconds at launch: the edge handle swipes in, the brackets
 // open around the P, then "Peek" and "Crypto edge panel" fade up. It replaces the native splash, which shows only
 // the background colour so the logo does not appear twice. The brackets overshoot and bounce before settling. With reduced motion on, it shows the final frame briefly.
 import { useEffect } from 'react'
@@ -17,7 +17,7 @@ import Animated, {
 
 const BG = '#1F1E1C'
 const INK = '#F8F7F4'
-export const LOADING_MS = 2000
+export const LOADING_MS = 4000
 const FADE_OUT_MS = 200
 const OUT = Easing.bezier(0.2, 0.9, 0.25, 1)
 
@@ -44,26 +44,26 @@ export function LoadingScreen({ onDone }: { onDone: () => void }) {
   const unit = (0.62 * Math.min(width, height)) / 1024
   const logoTop = height * 0.44 - (LOGO_H * unit) / 2
 
-  const edge = useStep(0, 450, reduced, Easing.bezier(0.5, 0, 0.75, 0))
+  const edge = useStep(0, 680, reduced, Easing.bezier(0.5, 0, 0.75, 0))
   // Bracket offset in logo units: starts on top of the P, overshoots outwards, then bounces back to rest at 0.
   const bounce = useSharedValue(reduced ? 0 : 200)
-  const bracketsIn = useStep(240, 380, reduced)
+  const bracketsIn = useStep(480, 570, reduced)
   useEffect(() => {
     if (reduced) return
     const io = Easing.inOut(Easing.ease)
     bounce.value = withDelay(
-      240,
+      480,
       withSequence(
-        withTiming(-60, { duration: 380, easing: Easing.bezier(0.3, 0, 0.6, 1) }),
-        withTiming(22, { duration: 200, easing: Easing.bezier(0.4, 0, 0.6, 1) }),
-        withTiming(-8, { duration: 135, easing: io }),
-        withTiming(0, { duration: 135, easing: io }),
+        withTiming(-60, { duration: 570, easing: Easing.bezier(0.3, 0, 0.6, 1) }),
+        withTiming(22, { duration: 300, easing: Easing.bezier(0.4, 0, 0.6, 1) }),
+        withTiming(-8, { duration: 200, easing: io }),
+        withTiming(0, { duration: 200, easing: io }),
       ),
     )
   }, [bounce, reduced])
-  const p = useStep(360, 520, reduced)
-  const word = useStep(600, 380, reduced)
-  const tag = useStep(1000, 800, reduced, Easing.bezier(0.4, 0, 0.2, 1))
+  const p = useStep(720, 780, reduced)
+  const word = useStep(1200, 570, reduced)
+  const tag = useStep(2000, 1200, reduced, Easing.bezier(0.4, 0, 0.2, 1))
   const screen = useSharedValue(1)
 
   useEffect(() => {
