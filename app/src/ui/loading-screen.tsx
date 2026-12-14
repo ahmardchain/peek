@@ -1,6 +1,6 @@
 // Animated loading screen shown over the app for two seconds at launch: the edge handle swipes in, the brackets
 // open around the P, then "Peek" and "Crypto edge panel" fade up. It replaces the native splash, which shows only
-// the background colour so the logo does not appear twice. With reduced motion on, it shows the final frame briefly.
+// the background colour so the logo does not appear twice. The brackets overshoot and bounce before settling. With reduced motion on, it shows the final frame briefly.
 import { useEffect } from 'react'
 import { StyleSheet, useWindowDimensions, View } from 'react-native'
 import * as SplashScreen from 'expo-splash-screen'
@@ -10,6 +10,7 @@ import Animated, {
   useReducedMotion,
   useSharedValue,
   withDelay,
+  withSequence,
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated'
@@ -44,7 +45,22 @@ export function LoadingScreen({ onDone }: { onDone: () => void }) {
   const logoTop = height * 0.44 - (LOGO_H * unit) / 2
 
   const edge = useStep(0, 450, reduced, Easing.bezier(0.5, 0, 0.75, 0))
-  const brackets = useStep(240, 600, reduced)
+  // Bracket offset in logo units: starts on top of the P, overshoots outwards, then bounces back to rest at 0.
+  const bounce = useSharedValue(reduced ? 0 : 200)
+  const bracketsIn = useStep(240, 380, reduced)
+  useEffect(() => {
+    if (reduced) return
+    const io = Easing.inOut(Easing.ease)
+    bounce.value = withDelay(
+      240,
+      withSequence(
+        withTiming(-60, { duration: 380, easing: Easing.bezier(0.3, 0, 0.6, 1) }),
+        withTiming(22, { duration: 200, easing: Easing.bezier(0.4, 0, 0.6, 1) }),
+        withTiming(-8, { duration: 135, easing: io }),
+        withTiming(0, { duration: 135, easing: io }),
+      ),
+    )
+  }, [bounce, reduced])
   const p = useStep(360, 520, reduced)
   const word = useStep(600, 380, reduced)
   const tag = useStep(1000, 800, reduced, Easing.bezier(0.4, 0, 0.2, 1))
@@ -68,12 +84,12 @@ export function LoadingScreen({ onDone }: { onDone: () => void }) {
     transform: [{ translateX: -0.45 * width * edge.value }],
   }))
   const leftStyle = useAnimatedStyle(() => ({
-    opacity: brackets.value,
-    transform: [{ translateX: 200 * unit * (1 - brackets.value) }],
+    opacity: bracketsIn.value,
+    transform: [{ translateX: bounce.value * unit }],
   }))
   const rightStyle = useAnimatedStyle(() => ({
-    opacity: brackets.value,
-    transform: [{ translateX: -200 * unit * (1 - brackets.value) }],
+    opacity: bracketsIn.value,
+    transform: [{ translateX: -bounce.value * unit }],
   }))
   const pStyle = useAnimatedStyle(() => ({
     opacity: p.value,
