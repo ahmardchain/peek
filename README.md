@@ -10,6 +10,8 @@ Built for the Long Tail hackathon (CoinGecko × Superteam), Seeker Mobile Apps t
 
 ## Judges: start here
 
+**Demo video (2:53):** [watch on X](https://x.com/Ahmardchain/status/2132652405707706812/video/1). A real screen recording on a Samsung Android phone: wallet connect and sign-in, the edge panel over X, a copycat $SKR caught, the real one checked, a real $1 SKR buy on mainnet signed in Solflare, the portfolio in the panel, and a JUP check.
+
 **APK:** [peek-1.0.2.apk](https://github.com/ahmardchain/peek/releases/download/v1.0.2/peek-1.0.2.apk), from the [v1.0.2 release](https://github.com/ahmardchain/peek/releases/tag/v1.0.2), which adds an animated loading screen at launch. Release-signed; on a phone with an older debug build of Peek, uninstall that first.
 
 With **Fake Wallet** (no funds needed):
@@ -176,6 +178,19 @@ Tests: `npm test` at the repo root runs the API and app suites. Kotlin gesture t
 - **Portfolio needs CoinGecko's Analyst plan or higher** on the Peek API, and covers Solana only. The 24h $ move assumes the balance did not change during the day. Tokens whose pools hold under $1,000 are skipped, and a holding worth more than all the liquidity in its token's pools is shown as "Not counted" and left out of the total and the movers, since that price can't be realised.
 - **Mainnet-only buys,** capped at $50 per trade. Buying needs a funded wallet; Fake Wallet can connect and sign but cannot buy.
 - **Copycat detection depends on CoinGecko's index.** A token CoinGecko has not indexed shows "CoinGecko does not know this token."
+
+## What's next
+
+Planned, not in this build:
+
+- **Sell from the edge panel.** Sell any token in your portfolio back to SOL or USDC in one tap, with the same Jupiter quote and your own wallet's signature.
+- **Send from the edge panel.** Send SOL, USDC or any token to an address or a .skr name without leaving the chat you're in, with the CoinGecko verdict shown before you confirm.
+- **More customization.** Today you can put the handle on the left or right, change its size, and set your trade cap (up to $5), slippage and pay-with token. Next: choose and reorder panel sections, panel width and opacity, light and dark themes and accent colors, handle position along the edge, and your own quick-buy amounts.
+- **Price and safety alerts.** Get notified when a watchlist token moves sharply, or when a token you hold loses liquidity or has its mint authority changed.
+- **Auto-check.** When you copy a token address, Peek offers to check it right away. Still no screen reading: only what you copy.
+- **Swap any pair**, not just SOL or USDC into a token, with clear limits.
+- **Seeker-first rewards.** Extra features for Seeker Genesis Token holders, and SKR staking info in the panel.
+- **dApp Store launch.** Publish 1.0.2 as an update once review clears, then ship updates through the dApp Store.
 
 ## Licences
 
