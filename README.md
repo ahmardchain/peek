@@ -10,7 +10,7 @@ Built for the Long Tail hackathon (CoinGecko × Superteam), Seeker Mobile Apps t
 
 ## Judges: start here
 
-**APK:** [peek-1.0.1.apk](https://github.com/ahmardchain/peek/releases/latest/download/peek-1.0.1.apk), from the [latest release](https://github.com/ahmardchain/peek/releases/latest). Release-signed; on a phone with an older debug build of Peek, uninstall that first.
+**APK:** [peek-1.0.2.apk](https://github.com/ahmardchain/peek/releases/download/v1.0.2/peek-1.0.2.apk), from the [v1.0.2 release](https://github.com/ahmardchain/peek/releases/tag/v1.0.2), which adds an animated loading screen at launch. Release-signed; on a phone with an older debug build of Peek, uninstall that first.
 
 With **Fake Wallet** (no funds needed):
 
