@@ -270,7 +270,9 @@ Planned, not in this build:
 
 Peek handles real money and runs next to other apps, so it is built to fail safe.
 
-**The edge panel window can't read or control other apps.** It needs Android's "Display over other apps" permission (`SYSTEM_ALERT_WINDOW`), and Peek uses it only to draw its own handle and panel:
+**The edge panel window can't read or control other apps.** It needs Android's "Display over other apps" permission (`SYSTEM_ALERT_WINDOW`), and Peek uses it only to draw its own handle and panel.
+
+What the risks are: an overlay can either cover another app's buttons to trick taps (tapjacking) or read and copy what's on screen. Peek does neither:
 
 - **It can't see other apps.** Drawing a window gives no access to what other apps show. Peek has no Accessibility service and takes no screenshots, so it only knows what you paste or type into the panel.
 - **It can't act in other apps.** The handle is a thin strip on the screen edge that never takes keyboard focus from the app underneath, and Peek never draws a copy of another app's screen ([`PeekEdgeService.kt`](app/modules/peek-edge/android/src/main/java/app/peek/edge/module/PeekEdgeService.kt)).
