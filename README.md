@@ -18,6 +18,12 @@ Built for the Long Tail hackathon (CoinGecko × Superteam), Seeker Mobile Apps t
 
 ---
 
+### Using the panel
+
+- **Paste a whole message.** You don't need to trim it to the address: Peek pulls the Solana address out of whatever you paste. If there isn't one, it says "No Solana token address found."
+- **Move and close it.** Drag the handle up or down the edge to place it, and swipe it to open the panel. Close the panel by swiping it back toward the edge, tapping outside it, pressing back, or tapping **Close**.
+- **Only real activity.** Home lists your **Recent checks** with their verdicts. The **Activity** list holds only real, signed trades, each linked to Solscan. When there are none, it says "No buys yet."
+
 ## Judges: start here
 
 **Demo video (2:53):** [watch on X](https://x.com/Ahmardchain/status/2132652405707706812/video/1). A real screen recording on a Samsung Android phone: wallet connect and sign-in, the edge panel over X, a copycat $SKR caught, the real one checked, a real $1 SKR buy on mainnet signed in Solflare, the portfolio in the panel, and a JUP check.
@@ -53,7 +59,7 @@ With a real wallet (Seed Vault, Phantom, Solflare) holding at least $2 of SOL, t
 | **Usefulness** | Checking a token, your portfolio or your watchlist usually means leaving the app you're in, and copycats copy the real token's name and ticker. Peek is an edge panel you swipe in over any app (X, Telegram, WhatsApp). Paste an address and get **Real** or **Copycat** in one tap. If it's a copycat, Peek points you to the real token. You can then buy the real one, and see your portfolio, PnL, what moved today and your watchlist, all without switching apps. | Demo video; [`app/modules/peek-edge`](app/modules/peek-edge) (native panel) |
 | **CoinGecko data at work** | **CoinGecko is the core of Peek, not an add-on.** Without it the panel has nothing to show. Every verdict, price, chart and portfolio number comes from the CoinGecko API, called from Peek's server so no key ships in the APK, and every panel says "Data by CoinGecko". Copycat detection uses `/onchain/search/pools` to find every Solana token sharing the name or ticker, plus token data with `top_pools` and `/info` (liquidity, pool age, listing, mint and freeze authority, holders). The portfolio uses the wallet balances, PnL and trades endpoints, and "what moved today" uses OHLCV. If a call fails, the app says so; it never fills in a number. | [How CoinGecko API is used](#how-coingecko-api-is-used); [`server/src/coingecko.ts`](server/src/coingecko.ts), [`server/src/portfolio.ts`](server/src/portfolio.ts), [`app/src/verdict/verdict.ts`](app/src/verdict/verdict.ts) |
 | **Execution** | A release-signed APK on GitHub. Judges install it, connect and sign in with Mobile Wallet Adapter (Fake Wallet works), turn on the edge and check the test addresses above. A native Kotlin overlay service draws the panel. Server, app and native code have unit tests, and CI builds and signs the APK. | [Judges: start here](#judges-start-here); [`server/test`](server/test), [`app/src/buy/guardrails.test.ts`](app/src/buy/guardrails.test.ts) |
-| **Solana integration** | Mobile Wallet Adapter for connect, sign-in (one `signMessages`, verified on the device) and buying. Buys are Jupiter swaps that the user's own wallet signs and sends; Peek never holds keys. Guardrails are checked before the wallet opens: a $5 cap per trade and slippage you set. The demo shows a real $1 SKR buy on mainnet with a Solscan link. | [How Solana Mobile is used](#how-solana-mobile-is-used); [`app/src/wallet/mwa.ts`](app/src/wallet/mwa.ts), [`app/src/buy/guardrails.ts`](app/src/buy/guardrails.ts) |
+| **Solana integration** | Mobile Wallet Adapter for connect, sign-in (one `signMessages`, verified on the device) and buying. Buys are Jupiter swaps that the user's own wallet signs and sends; Peek never holds keys. Guardrails are checked before the wallet opens: a per-trade cap ($5 by default, adjustable up to $50) and slippage you set. The demo shows a real $1 SKR buy on mainnet with a Solscan link. | [How Solana Mobile is used](#how-solana-mobile-is-used); [`app/src/wallet/mwa.ts`](app/src/wallet/mwa.ts), [`app/src/buy/guardrails.ts`](app/src/buy/guardrails.ts) |
 | **Design and demo** | A dark, quiet panel built for one-handed use, with an animated launch screen (v1.0.2). The 2:53 demo starts with the problem, then shows the whole flow in a real screen recording: connect, edge panel, copycat caught, real token checked, real buy signed, portfolio, JUP check, token details. | [Demo video](https://x.com/Ahmardchain/status/2132652405707706812/video/1); [Screenshots](#screenshots) |
 | **Only makes sense on a phone** (track brief) | Peek is an overlay across other apps: a native Kotlin service draws an edge panel over X, Telegram or WhatsApp, opened with an edge swipe. You paste addresses from mobile chats, and the wallet that signs is an app on the same phone (Seed Vault on Seeker) through Mobile Wallet Adapter. A web app or a desktop app can't do any of this. | [Why it only makes sense on a phone](#why-it-only-makes-sense-on-a-phone); [`app/modules/peek-edge`](app/modules/peek-edge) |
 | **Bonus: Seeker features and dApp Store readiness** | **SKR** is pinned first in the watchlist and panel, with one-tap **Stack SKR $1** and **Stack SKR $5**. After sign-in, Peek checks for a **Seeker Genesis Token** and shows a "Seeker verified" badge, and shows the wallet's **.skr name**. **Seed Vault** works through Mobile Wallet Adapter. The APK is release-signed with Peek's own key (`app.peek.edge`), and 1.0.0 is submitted to the Solana dApp Store. | [`app/src/seeker/badge.tsx`](app/src/seeker/badge.tsx), [`app/src/wallet/session.ts`](app/src/wallet/session.ts), [`server/src/wallet.ts`](server/src/wallet.ts), [`app/src/screens/watchlist.tsx`](app/src/screens/watchlist.tsx) |
@@ -73,7 +79,7 @@ CoinGecko on-chain data decides every verdict and powers every price in Peek. Al
 | | `/onchain/networks/solana/tokens/{mint}/ohlcv/hour?aggregate=1&limit=24` | A 24h price line (hourly closes) for the three holdings that moved the wallet most today (stablecoins like USDC are left out) |
 | `GET /watch?mints=` | `/onchain/simple/networks/solana/token_price/{mints}?include_24hr_price_change=true&include_total_reserve_in_usd=true` | Watchlist price, 24h change and liquidity, in one call |
 
-The API uses `pro-api.coingecko.com` with `x-cg-pro-api-key` when `COINGECKO_PLAN=pro` (Analyst and above), otherwise `api.coingecko.com` with `x-cg-demo-api-key`. The four wallet endpoints and token OHLCV need the Analyst plan or higher; on a lower plan the panel and the Portfolio screen say so instead of showing a portfolio. Responses are cached on Vercel's CDN for 20–60 seconds (`s-maxage`). If an endpoint fails or the plan does not cover it, the result lists it under `missing` and the verdict says exactly what is missing; nothing is filled in.
+The API uses `pro-api.coingecko.com` with `x-cg-pro-api-key` when `COINGECKO_PLAN=pro` (Analyst and above), otherwise `api.coingecko.com` with `x-cg-demo-api-key`. The four wallet endpoints and token OHLCV need the Analyst plan or higher; on a lower plan the panel and the Portfolio screen say so instead of showing a portfolio. Responses are cached on Vercel's CDN for 20–60 seconds (`s-maxage`). If an endpoint fails or the plan does not cover it, the result lists it under `missing` and the verdict says exactly what is missing; nothing is filled in. If CoinGecko rate-limits the API (HTTP 429), the app and the panel show "Too many requests. Try again in a minute." instead of a number.
 
 "Data by CoinGecko", linked to coingecko.com, is shown on every screen and on the panel.
 
@@ -98,6 +104,7 @@ Precedence is Copycat, Real, Risky, Unknown. For a Real token, mint and freeze a
   - `authorize`: connect, in onboarding and before buying.
   - `signMessages`: "Sign in to Peek". Peek verifies the Ed25519 signature on the device before marking the wallet signed in ([`app/src/wallet/session.ts`](app/src/wallet/session.ts)).
   - `signAndSendTransactions`: every buy. Peek passes the transaction bytes to the wallet unchanged, and the wallet signs **and sends** it ([`components/seeker-wallet-provider.tsx`](app/components/seeker-wallet-provider.tsx), `signAndSendRaw`).
+- **Plain wallet errors** ([`app/src/wallet/errors.ts`](app/src/wallet/errors.ts)). With no MWA wallet installed: "No Solana wallet found. Install one that supports Mobile Wallet Adapter, such as Phantom or Solflare." If you decline in the wallet: "You declined in the wallet. Nothing was sent."
 - **Why sign-and-send instead of sign-only:** `signAndSendTransactions` is the mandatory MWA method and sign-only is deprecated. The wallet stays in control of what reaches the network, and Peek never handles a signed transaction.
 - **Seeker Genesis Token:** `@solana-mobile/skr-genesis-token` (`hasSeekerGenesisToken`, which verifies group membership in `GT22s89nU4iWFkNXj1Bw6uYhJJWDRPpShHt4Bk8f99Te`) runs in the Peek API on mainnet. Together with the sign-in signature, a wallet that holds one shows **Seeker verified**.
 - **.skr names:** `@solana-mobile/skr-domain` (`getPrimarySkrDomain`, then `getSkrDomains`, which uses `getProgramAccounts` and so runs in the Peek API). A primary name replaces the address; a non-primary name is shown next to the short address, as Solana Mobile's docs advise.
@@ -199,7 +206,7 @@ Deploy the API: create a Vercel project with **Root Directory `server`**, set Fr
 
 Release APK: the Android workflow builds it on every push to `app/`. With the `PEEK_KEYSTORE_BASE64` and `PEEK_KEYSTORE_PASSWORD` repository secrets set, `app/plugins/with-release-signing.js` signs it with Peek's own release key and the workflow checks the certificate; without them the APK is debug-signed and only fit for sideloading.
 
-Tests: `npm test` at the repo root runs the API and app suites. Kotlin gesture tests: `cd app/android && ./gradlew :peek-edge:testDebugUnitTest` after a prebuild.
+Tests: `npm test` at the repo root runs the API and app suites. Kotlin gesture tests: `cd app/android && ./gradlew :peek-edge:testDebugUnitTest` after a prebuild. Real test output is in [`docs/EVIDENCE.md`](docs/EVIDENCE.md), and the manual on-device checklist is [`docs/QA.md`](docs/QA.md).
 
 ## Limits, said honestly
 
@@ -215,12 +222,16 @@ Planned, not in this build:
 
 - **Sell from the edge panel.** Sell any token in your portfolio back to SOL or USDC in one tap, with the same Jupiter quote and your own wallet's signature.
 - **Send from the edge panel.** Send SOL, USDC or any token to an address or a .skr name without leaving the chat you're in, with the CoinGecko verdict shown before you confirm.
-- **More customization.** Today you can put the handle on the left or right, change its size, and set your trade cap (up to $5), slippage and pay-with token. Next: choose and reorder panel sections, panel width and opacity, light and dark themes and accent colors, handle position along the edge, and your own quick-buy amounts.
+- **More customization.** Today you can put the handle on the left or right, drag it up or down the edge, change its size, and set your trade cap (up to $50), slippage and pay-with token. Next: choose and reorder panel sections, panel width and opacity, light and dark themes and accent colors, and your own quick-buy amounts.
 - **Price and safety alerts.** Get notified when a watchlist token moves sharply, or when a token you hold loses liquidity or has its mint authority changed.
 - **Auto-check.** When you copy a token address, Peek offers to check it right away. Still no screen reading: only what you copy.
 - **Swap any pair**, not just SOL or USDC into a token, with clear limits.
 - **Seeker-first rewards.** Extra features for Seeker Genesis Token holders, and SKR staking info in the panel.
 - **dApp Store launch.** Publish 1.0.2 as an update once review clears, then ship updates through the dApp Store.
+
+## Privacy and terms
+
+[Privacy Policy](https://trypeek.site/privacy.html) and [Terms of Use](https://trypeek.site/terms.html) (source in [`site/`](site/)).
 
 ## Licences
 
