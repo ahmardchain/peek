@@ -2,6 +2,16 @@
 
 **Check and buy any Solana token without leaving the chat: swipe from the edge of your Seeker.**
 
+## The problem
+
+On your phone, crypto happens inside other apps. A token address drops in a Telegram group, an X thread or a WhatsApp chat, and you have seconds to decide.
+
+- **Every check means another app.** To see your portfolio you open your wallet. To see your watchlist you open a tracker. To find out whether a token is real you copy the address, open an explorer, paste, read, then switch back. By then the moment is gone.
+- **Copycats look exactly like the real token.** Scammers launch tokens with the same name and the same ticker as the real one. In a chat, a fake $SKR and the real $SKR look identical. If you don't check, you can buy the fake.
+- **Checking properly is hard.** Telling them apart means comparing liquidity, pool age, whether the token is listed on CoinGecko, and whether the mint and freeze authority are renounced. Nobody does that on a phone, mid-conversation.
+
+## Peek is the solution
+
 Peek is a native Android app for the Solana Seeker. A thin handle sits on the edge of your screen inside any app (Telegram, X, WhatsApp, your wallet). Swipe it and a panel slides out with your portfolio (what your holdings are worth, what moved them today with a 24h price line, realised and unrealised PnL, recent trades), your watchlist (SKR pinned first), a paste box that tells you in one tap whether a token is the real one or a copycat, and Buy buttons that open your own wallet to sign a real Jupiter swap on mainnet. The app's Home screen shows the same portfolio summary (PnL, your five biggest tokens, what moved them with price lines), and its Portfolio screen lists every holding.
 
 Built for the Long Tail hackathon (CoinGecko × Superteam), Seeker Mobile Apps track. Scaffolded from Solana Mobile's official `expo-kit-minimal` template (`npx solana-mobile@latest create`). Release-signed with its own key and submitted to the Solana dApp Store.
