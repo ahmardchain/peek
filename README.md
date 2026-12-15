@@ -99,7 +99,7 @@ Each line is checked against this repo, the release and the demo.
 
 **Bonus**
 - [x] Seeker-specific features: SKR pinned and buyable (and usable to pay), Seeker Genesis Token check ("Seeker verified"), .skr names
-- [x] Release-signed APK with Peek's own key (`app.peek.edge`)
+- [x] The APK is release-signed with its own key (`app.peek.edge`), and a Solana dApp Store listing is next
 
 ## How CoinGecko API is used
 
