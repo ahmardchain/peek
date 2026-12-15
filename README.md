@@ -16,7 +16,7 @@ On your phone, crypto happens inside other apps. A token address drops in a Tele
 
 Peek is a native Android app for the Solana Seeker. A thin handle sits on the edge of your screen inside any app (Telegram, X, WhatsApp, your wallet). Swipe it and a panel slides out with your portfolio (what your holdings are worth, what moved them today with a 24h price line, realised and unrealised PnL, recent trades), your watchlist (SKR pinned first), a paste box that tells you in one tap whether a token is the real one or a copycat, and Buy buttons that open your own wallet to sign a real Jupiter swap on mainnet. The app's Home screen shows the same portfolio summary (PnL, your five biggest tokens, what moved them with price lines), and its Portfolio screen lists every holding.
 
-Built for the CoinGecko × Superteam Long Tail hackathon, track **Long Tail: Seeker Mobile Apps with Coingecko Data**. Scaffolded from Solana Mobile's official `expo-kit-minimal` template (`npx solana-mobile@latest create`). Release-signed with its own key.
+Built for the CoinGecko × Superteam Long Tail hackathon, track **Long Tail: Seeker Mobile Apps with Coingecko Data**. Scaffolded from Solana Mobile's official `expo-kit-minimal` template (`npx solana-mobile@latest create`). The APK is release-signed with its own key, and a Solana dApp Store listing is next.
 
 ---
 
@@ -72,7 +72,7 @@ Real screenshots from an Android phone (Samsung), with live data.
 | **Solana integration** | Mobile Wallet Adapter for connect, sign-in (one `signMessages`, verified on the device) and buying. Buys are Jupiter swaps that the user's own wallet signs and sends; Peek never holds keys. Guardrails are checked before the wallet opens: a per-trade cap ($5 by default, adjustable up to $50) and slippage you set. The demo shows a real $1 SKR buy on mainnet ([transaction on Solscan](https://solscan.io/tx/4Ygm8pNBmtFcHz1JJN4aqKQaPgYz41zF1BSMaRBRrb95Y23v3EhonpH6NEFYU5omrMYLbvVHM9p8cVwaxjJvXnzb), also in [`docs/EVIDENCE.md`](docs/EVIDENCE.md)). | [How Solana Mobile is used](#how-solana-mobile-is-used); [`app/src/wallet/mwa.ts`](app/src/wallet/mwa.ts), [`app/src/buy/guardrails.ts`](app/src/buy/guardrails.ts) |
 | **Design and demo** | A dark, quiet panel built for one-handed use, with an animated launch screen (v1.0.2). The 2:53 demo starts with the problem, then shows the whole flow in a real screen recording: connect, edge panel, copycat caught, real token checked, real buy signed, portfolio, JUP check, token details. | [Demo video](https://x.com/Ahmardchain/status/2132652405707706812/video/1); [Screenshots](#screenshots) |
 | **Only makes sense on a phone** (track brief) | Peek is an overlay across other apps: a native Kotlin service draws an edge panel over X, Telegram or WhatsApp, opened with an edge swipe. You paste addresses from mobile chats, and the wallet that signs is an app on the same phone (Seed Vault on Seeker) through Mobile Wallet Adapter. A web app or a desktop app can't do any of this. | [Why it only makes sense on a phone](#why-it-only-makes-sense-on-a-phone); [`app/modules/peek-edge`](app/modules/peek-edge) |
-| **Bonus: Seeker features and dApp Store readiness** | **SKR** is pinned first in the watchlist and panel, with one-tap **Stack SKR $1** and **Stack SKR $5**. After sign-in, Peek checks for a **Seeker Genesis Token** and shows a "Seeker verified" badge, and shows the wallet's **.skr name**. On a Seeker, Peek connects to **Seed Vault** through Seeker Connect (see [Not built yet](#not-built-yet)). The APK is release-signed with Peek's own key (`app.peek.edge`), and a Solana dApp Store listing is planned (see [What's next](#whats-next)). | [`app/src/seeker/badge.tsx`](app/src/seeker/badge.tsx), [`app/src/wallet/session.ts`](app/src/wallet/session.ts), [`server/src/wallet.ts`](server/src/wallet.ts), [`app/src/screens/watchlist.tsx`](app/src/screens/watchlist.tsx) |
+| **Bonus: Seeker features and dApp Store readiness** | **SKR** is pinned first in the watchlist and panel, with one-tap **Stack SKR $1** and **Stack SKR $5**. After sign-in, Peek checks for a **Seeker Genesis Token** and shows a "Seeker verified" badge, and shows the wallet's **.skr name**. On a Seeker, Peek connects to **Seed Vault** through Seeker Connect (see [Not built yet](#not-built-yet)). The APK is release-signed with its own key (`app.peek.edge`), and a Solana dApp Store listing is next (see [What's next](#whats-next)). | [`app/src/seeker/badge.tsx`](app/src/seeker/badge.tsx), [`app/src/wallet/session.ts`](app/src/wallet/session.ts), [`server/src/wallet.ts`](server/src/wallet.ts), [`app/src/screens/watchlist.tsx`](app/src/screens/watchlist.tsx) |
 
 ## Requirements checklist
 
@@ -99,7 +99,7 @@ Each line is checked against this repo, the release and the demo.
 
 **Bonus**
 - [x] Seeker-specific features: SKR pinned and buyable (and usable to pay), Seeker Genesis Token check ("Seeker verified"), .skr names
-- [x] Release-signed APK with Peek's own key (`app.peek.edge`)
+- [x] The APK is release-signed with its own key (`app.peek.edge`), and a Solana dApp Store listing is next
 
 ## How CoinGecko API is used
 
