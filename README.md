@@ -26,6 +26,14 @@ Built for the CoinGecko × Superteam Long Tail hackathon, track **Long Tail: See
 - **Move and close it.** Drag the handle up or down the edge to place it, and swipe it to open the panel. Close the panel by swiping it back toward the edge, tapping outside it, pressing back, or tapping **Close**.
 - **Only real activity.** Home lists your **Recent checks** with their verdicts. The **Activity** list holds only real, signed trades, each linked to Solscan. When there are none, it says "No buys yet."
 
+## Screenshots
+
+Real screenshots from an Android phone (Samsung), with live data.
+
+| Portfolio over X | Copycat verdict | Real verdict | Token page |
+|---|---|---|---|
+| ![Peek panel over X showing portfolio, PnL, movers and watchlist](docs/screenshots/portfolio-over-x.png) | ![Peek flags a copycat $SKR and points to the real one](docs/screenshots/copycat-verdict.png) | ![Peek shows $JUP as Real with buy buttons](docs/screenshots/real-verdict.png) | ![Peek token page for SKR with reasons, same-name tokens and top pools](docs/screenshots/token-page.png) |
+
 ## Judges: start here
 
 **Demo video (2:53):** [watch on X](https://x.com/Ahmardchain/status/2132652405707706812/video/1). A real screen recording on a Samsung Android phone: wallet connect and sign-in, the edge panel over X, a copycat $SKR caught, the real one checked, a real $1 SKR buy on mainnet signed in Solflare, the portfolio in the panel, and a JUP check.
@@ -205,14 +213,6 @@ None of this works on a desktop or as a web app:
 | `VIBRATE` | Haptic tick when the panel opens |
 
 Peek has **no Accessibility service and never reads the screen**. It only sees what you paste or type into the panel.
-
-## Screenshots
-
-Real screenshots from an Android phone (Samsung), with live data.
-
-| Portfolio over X | Copycat verdict | Real verdict | Token page |
-|---|---|---|---|
-| ![Peek panel over X showing portfolio, PnL, movers and watchlist](docs/screenshots/portfolio-over-x.png) | ![Peek flags a copycat $SKR and points to the real one](docs/screenshots/copycat-verdict.png) | ![Peek shows $JUP as Real with buy buttons](docs/screenshots/real-verdict.png) | ![Peek token page for SKR with reasons, same-name tokens and top pools](docs/screenshots/token-page.png) |
 
 ## Setup
 
