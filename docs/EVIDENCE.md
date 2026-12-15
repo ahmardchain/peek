@@ -22,7 +22,7 @@ Run [49177756081](https://github.com/ahmardchain/peek/actions/runs/49177756081) 
 Signing certificate SHA-256: 7f80fb3339cfa6b40a9c951ccf985da204a2bb15e995e1ea781a327ba382ba3d
 ```
 
-That is Peek's own release key, the one the Solana dApp Store submission is signed with. The workflow fails if the APK carries any other certificate.
+That is Peek's own release key. The workflow fails if the APK carries any other certificate.
 
 ## Mainnet buys from the test wallet
 
