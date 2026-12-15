@@ -64,6 +64,33 @@ With a real wallet (Seed Vault, Phantom, Solflare) holding at least $2 of SOL, t
 | **Only makes sense on a phone** (track brief) | Peek is an overlay across other apps: a native Kotlin service draws an edge panel over X, Telegram or WhatsApp, opened with an edge swipe. You paste addresses from mobile chats, and the wallet that signs is an app on the same phone (Seed Vault on Seeker) through Mobile Wallet Adapter. A web app or a desktop app can't do any of this. | [Why it only makes sense on a phone](#why-it-only-makes-sense-on-a-phone); [`app/modules/peek-edge`](app/modules/peek-edge) |
 | **Bonus: Seeker features and dApp Store readiness** | **SKR** is pinned first in the watchlist and panel, with one-tap **Stack SKR $1** and **Stack SKR $5**. After sign-in, Peek checks for a **Seeker Genesis Token** and shows a "Seeker verified" badge, and shows the wallet's **.skr name**. **Seed Vault** works through Mobile Wallet Adapter. The APK is release-signed with Peek's own key (`app.peek.edge`), and 1.0.0 is submitted to the Solana dApp Store. | [`app/src/seeker/badge.tsx`](app/src/seeker/badge.tsx), [`app/src/wallet/session.ts`](app/src/wallet/session.ts), [`server/src/wallet.ts`](server/src/wallet.ts), [`app/src/screens/watchlist.tsx`](app/src/screens/watchlist.tsx) |
 
+## Requirements checklist
+
+Each line is checked against this repo, the release and the demo.
+
+**What to submit**
+- [x] Public GitHub repo: [ahmardchain/peek](https://github.com/ahmardchain/peek)
+- [x] Installable APK linked from the README: [peek-1.0.2.apk](https://github.com/ahmardchain/peek/releases/download/v1.0.2/peek-1.0.2.apk) (GitHub release, release-signed)
+- [x] Demo video under 3 minutes, public link, wallet flow on an Android device: [2:53 on X](https://x.com/Ahmardchain/status/2132652405707706812/video/1), recorded on a Samsung phone with Solflare
+- [x] Setup steps and `.env.example` files with no real keys: [Setup](#setup), [`server/.env.example`](server/.env.example), [`app/.env.example`](app/.env.example)
+- [x] "How CoinGecko API is used" section: [here](#how-coingecko-api-is-used)
+- [x] "How Solana Mobile is used" section: [here](#how-solana-mobile-is-used)
+- [x] Two to four screenshots: [four real screenshots](#screenshots)
+- [x] New project built during the hackathon: first commit 2026-12-13
+- [x] CoinGecko data attributed wherever it is shown: "Data by CoinGecko", linked to coingecko.com, in the app ([`app/src/ui/components.tsx`](app/src/ui/components.tsx)) and the edge panel ([`EdgePanelView.kt`](app/modules/peek-edge/android/src/main/java/app/peek/edge/module/EdgePanelView.kt))
+
+**Build requirements**
+- [x] Started from an official Solana Mobile template (`expo-kit-minimal`, scaffolded with `npx solana-mobile@latest create`)
+- [x] Native Android app: Expo / React Native plus a native Kotlin edge service ([`app/modules/peek-edge`](app/modules/peek-edge)). Not a web app, PWA or wrapper
+- [x] Working wallet flow through Mobile Wallet Adapter and Seeker Connect: connect, sign-in, sign-and-send ([How Solana Mobile is used](#how-solana-mobile-is-used))
+- [x] CoinGecko API at the core: verdicts, portfolio, PnL, movers, watchlist and token pages all come from it ([How CoinGecko API is used](#how-coingecko-api-is-used))
+- [x] API keys kept out of the APK: CoinGecko and Jupiter are called only from the Peek API on Vercel ([`server/`](server/)); no key is committed
+- [x] Deployed on mainnet: real buy confirmed on-chain ([Solscan](https://solscan.io/tx/4Ygm8pNBmtFcHz1JJN4aqKQaPgYz41zF1BSMaRBRrb95Y23v3EhonpH6NEFYU5omrMYLbvVHM9p8cVwaxjJvXnzb), [`docs/EVIDENCE.md`](docs/EVIDENCE.md))
+
+**Bonus**
+- [x] Seeker-specific features: SKR pinned and buyable (and usable to pay), Seeker Genesis Token check ("Seeker verified"), .skr names
+- [x] Ready for the Solana dApp Store: release-signed APK, submitted through the publisher portal
+
 ## How CoinGecko API is used
 
 CoinGecko on-chain data decides every verdict and powers every price in Peek. All calls go through the Peek API (`server/`, a Vercel Function), which holds the key. The app and the native panel never call CoinGecko directly.
@@ -235,4 +262,4 @@ Planned, not in this build:
 
 ## Licences
 
-App template: Solana Mobile `expo-kit-minimal` (Apache 2.0, see `app/LICENSE`). Data by [CoinGecko](https://www.coingecko.com). Swaps routed by [Jupiter](https://jup.ag).
+Peek is released under the [MIT License](LICENSE). App template: Solana Mobile `expo-kit-minimal` (Apache 2.0, see `app/LICENSE`). Data by [CoinGecko](https://www.coingecko.com). Swaps routed by [Jupiter](https://jup.ag).
