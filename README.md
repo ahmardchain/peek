@@ -10,8 +10,6 @@
 
 **Website:** [trypeek.site](https://trypeek.site)
 
-**Judges:** start with the [2-minute tour](#judges-2-minute-tour)
-
 > **Track:** [Long Tail: Seeker Mobile Apps with Coingecko Data](https://superteam.fun/earn/listing/long-tail-seeker-mobile-apps-with-coingecko-data) · CoinGecko × Superteam Long Tail hackathon
 
 ## The problem
