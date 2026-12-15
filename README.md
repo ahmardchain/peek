@@ -256,6 +256,7 @@ Planned, not in this build:
 - **Auto-check.** When you copy a token address, Peek offers to check it right away. Still no screen reading: only what you copy.
 - **Swap any pair**, not just SOL or USDC into a token, with clear limits.
 - **Seeker-first rewards.** Extra features for Seeker Genesis Token holders, and SKR staking info in the panel.
+- **Peek Pro is coming 👀** A Pro subscription for power users, paid in SKR with your Seeker wallet, signed through Mobile Wallet Adapter like every other Peek transaction.
 - **dApp Store launch.** Publish 1.0.2 as an update once review clears, then ship updates through the dApp Store.
 
 ## Privacy and terms
