@@ -1,6 +1,14 @@
+<p align="center"><img src="app/assets/images/icon.png" alt="Peek logo" width="120"></p>
+
 # Peek
 
 **Check and buy any Solana token without leaving the chat: swipe from the edge of your Seeker.**
+
+**Get it:** [latest APK](https://github.com/ahmardchain/peek/releases/latest) for Android, Seeker or an emulator with the Fake Wallet.
+
+**Watch it:** [2-minute demo (2:53)](https://x.com/Ahmardchain/status/2132652405707706812/video/1)
+
+**Website:** [trypeek.site](https://trypeek.site)
 
 > **Track:** [Long Tail: Seeker Mobile Apps with Coingecko Data](https://superteam.fun/earn/listing/long-tail-seeker-mobile-apps-with-coingecko-data) · CoinGecko × Superteam Long Tail hackathon
 
@@ -26,7 +34,7 @@ Built for the CoinGecko × Superteam Long Tail hackathon, track **Long Tail: See
 - **Move and close it.** Drag the handle up or down the edge to place it, and swipe it to open the panel. Close the panel by swiping it back toward the edge, tapping outside it, pressing back, or tapping **Close**.
 - **Only real activity.** Home lists your **Recent checks** with their verdicts. The **Activity** list holds only real, signed trades, each linked to Solscan. When there are none, it says "No buys yet."
 
-## Judges: start here
+## Judge's 2-minute tour
 
 **Demo video (2:53):** [watch on X](https://x.com/Ahmardchain/status/2132652405707706812/video/1). A real screen recording on a Samsung Android phone: wallet connect and sign-in, the edge panel over X, a copycat $SKR caught, the real one checked, a real $1 SKR buy on mainnet signed in Solflare, the portfolio in the panel, and a JUP check.
 
@@ -68,7 +76,7 @@ Real screenshots from an Android phone (Samsung), with live data.
 |---|---|---|
 | **Usefulness** | Checking a token, your portfolio or your watchlist usually means leaving the app you're in, and copycats copy the real token's name and ticker. Peek is an edge panel you swipe in over any app (X, Telegram, WhatsApp). Paste an address and get **Real** or **Copycat** in one tap. If it's a copycat, Peek points you to the real token. You can then buy the real one, and see your portfolio, PnL, what moved today and your watchlist, all without switching apps. | Demo video; [`app/modules/peek-edge`](app/modules/peek-edge) (native panel) |
 | **CoinGecko data at work** | **CoinGecko is the core of Peek, not an add-on.** Without it the panel has nothing to show. Every verdict, price, chart and portfolio number comes from the CoinGecko API, called from Peek's server so no key ships in the APK, and every panel says "Data by CoinGecko". Copycat detection uses `/onchain/search/pools` to find every Solana token sharing the name or ticker, plus token data with `top_pools` and `/info` (liquidity, pool age, listing, mint and freeze authority, holders). The portfolio uses the wallet balances, PnL and trades endpoints, and "what moved today" uses OHLCV. If a call fails, the app says so; it never fills in a number. | [How CoinGecko API is used](#how-coingecko-api-is-used); [`server/src/coingecko.ts`](server/src/coingecko.ts), [`server/src/portfolio.ts`](server/src/portfolio.ts), [`app/src/verdict/verdict.ts`](app/src/verdict/verdict.ts) |
-| **Execution** | A release-signed APK on GitHub. Judges install it, connect and sign in with Mobile Wallet Adapter (Fake Wallet works), turn on the edge and check the test addresses above. A native Kotlin overlay service draws the panel. Server, app and native code have unit tests, and CI builds and signs the APK. | [Judges: start here](#judges-start-here); [`server/test`](server/test), [`app/src/buy/guardrails.test.ts`](app/src/buy/guardrails.test.ts) |
+| **Execution** | A release-signed APK on GitHub. Judges install it, connect and sign in with Mobile Wallet Adapter (Fake Wallet works), turn on the edge and check the test addresses above. A native Kotlin overlay service draws the panel. Server, app and native code have unit tests, and CI builds and signs the APK. | [Judge's 2-minute tour](#judges-2-minute-tour); [`server/test`](server/test), [`app/src/buy/guardrails.test.ts`](app/src/buy/guardrails.test.ts) |
 | **Solana integration** | Mobile Wallet Adapter for connect, sign-in (one `signMessages`, verified on the device) and buying. Buys are Jupiter swaps that the user's own wallet signs and sends; Peek never holds keys. Guardrails are checked before the wallet opens: a per-trade cap ($5 by default, adjustable up to $50) and slippage you set. The demo shows a real $1 SKR buy on mainnet ([transaction on Solscan](https://solscan.io/tx/4Ygm8pNBmtFcHz1JJN4aqKQaPgYz41zF1BSMaRBRrb95Y23v3EhonpH6NEFYU5omrMYLbvVHM9p8cVwaxjJvXnzb), also in [`docs/EVIDENCE.md`](docs/EVIDENCE.md)). | [How Solana Mobile is used](#how-solana-mobile-is-used); [`app/src/wallet/mwa.ts`](app/src/wallet/mwa.ts), [`app/src/buy/guardrails.ts`](app/src/buy/guardrails.ts) |
 | **Design and demo** | A dark, quiet panel built for one-handed use, with an animated launch screen (v1.0.2). The 2:53 demo starts with the problem, then shows the whole flow in a real screen recording: connect, edge panel, copycat caught, real token checked, real buy signed, portfolio, JUP check, token details. | [Demo video](https://x.com/Ahmardchain/status/2132652405707706812/video/1); [Screenshots](#screenshots) |
 | **Only makes sense on a phone** (track brief) | Peek is an overlay across other apps: a native Kotlin service draws an edge panel over X, Telegram or WhatsApp, opened with an edge swipe. You paste addresses from mobile chats, and the wallet that signs is an app on the same phone (Seed Vault on Seeker) through Mobile Wallet Adapter. A web app or a desktop app can't do any of this. | [Why it only makes sense on a phone](#why-it-only-makes-sense-on-a-phone); [`app/modules/peek-edge`](app/modules/peek-edge) |
