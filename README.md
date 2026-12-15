@@ -2,6 +2,8 @@
 
 **Check and buy any Solana token without leaving the chat: swipe from the edge of your Seeker.**
 
+> **Track:** [Long Tail: Seeker Mobile Apps with Coingecko Data](https://superteam.fun/earn/listing/long-tail-seeker-mobile-apps-with-coingecko-data) · CoinGecko × Superteam Long Tail hackathon
+
 ## The problem
 
 On your phone, crypto happens inside other apps. A token address drops in a Telegram group, an X thread or a WhatsApp chat, and you have seconds to decide.
@@ -14,7 +16,7 @@ On your phone, crypto happens inside other apps. A token address drops in a Tele
 
 Peek is a native Android app for the Solana Seeker. A thin handle sits on the edge of your screen inside any app (Telegram, X, WhatsApp, your wallet). Swipe it and a panel slides out with your portfolio (what your holdings are worth, what moved them today with a 24h price line, realised and unrealised PnL, recent trades), your watchlist (SKR pinned first), a paste box that tells you in one tap whether a token is the real one or a copycat, and Buy buttons that open your own wallet to sign a real Jupiter swap on mainnet. The app's Home screen shows the same portfolio summary (PnL, your five biggest tokens, what moved them with price lines), and its Portfolio screen lists every holding.
 
-Built for the Long Tail hackathon (CoinGecko × Superteam), Seeker Mobile Apps track. Scaffolded from Solana Mobile's official `expo-kit-minimal` template (`npx solana-mobile@latest create`). Release-signed with its own key and submitted to the Solana dApp Store.
+Built for the CoinGecko × Superteam Long Tail hackathon, track **Long Tail: Seeker Mobile Apps with Coingecko Data**. Scaffolded from Solana Mobile's official `expo-kit-minimal` template (`npx solana-mobile@latest create`). Release-signed with its own key and submitted to the Solana dApp Store.
 
 ---
 
