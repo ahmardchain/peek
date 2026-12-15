@@ -45,6 +45,7 @@ With a real wallet (Seed Vault, Phantom, Solflare) holding at least $2 of SOL, t
 | **Execution** | A release-signed APK on GitHub. Judges install it, connect and sign in with Mobile Wallet Adapter (Fake Wallet works), turn on the edge and check the test addresses above. A native Kotlin overlay service draws the panel. Server, app and native code have unit tests, and CI builds and signs the APK. | [Judges: start here](#judges-start-here); [`server/test`](server/test), [`app/src/buy/guardrails.test.ts`](app/src/buy/guardrails.test.ts) |
 | **Solana integration** | Mobile Wallet Adapter for connect, sign-in (one `signMessages`, verified on the device) and buying. Buys are Jupiter swaps that the user's own wallet signs and sends; Peek never holds keys. Guardrails are checked before the wallet opens: a $5 cap per trade and slippage you set. The demo shows a real $1 SKR buy on mainnet with a Solscan link. | [How Solana Mobile is used](#how-solana-mobile-is-used); [`app/src/wallet/mwa.ts`](app/src/wallet/mwa.ts), [`app/src/buy/guardrails.ts`](app/src/buy/guardrails.ts) |
 | **Design and demo** | A dark, quiet panel built for one-handed use, with an animated launch screen (v1.0.2). The 2:53 demo starts with the problem, then shows the whole flow in a real screen recording: connect, edge panel, copycat caught, real token checked, real buy signed, portfolio, JUP check, token details. | [Demo video](https://x.com/Ahmardchain/status/2132652405707706812/video/1); [Screenshots](#screenshots) |
+| **Only makes sense on a phone** (track brief) | Peek is an overlay across other apps: a native Kotlin service draws an edge panel over X, Telegram or WhatsApp, opened with an edge swipe. You paste addresses from mobile chats, and the wallet that signs is an app on the same phone (Seed Vault on Seeker) through Mobile Wallet Adapter. A web app or a desktop app can't do any of this. | [Why it only makes sense on a phone](#why-it-only-makes-sense-on-a-phone); [`app/modules/peek-edge`](app/modules/peek-edge) |
 | **Bonus: Seeker features and dApp Store readiness** | **SKR** is pinned first in the watchlist and panel, with one-tap **Stack SKR $1** and **Stack SKR $5**. After sign-in, Peek checks for a **Seeker Genesis Token** and shows a "Seeker verified" badge, and shows the wallet's **.skr name**. **Seed Vault** works through Mobile Wallet Adapter. The APK is release-signed with Peek's own key (`app.peek.edge`), and 1.0.0 is submitted to the Solana dApp Store. | [`app/src/seeker/badge.tsx`](app/src/seeker/badge.tsx), [`app/src/wallet/session.ts`](app/src/wallet/session.ts), [`server/src/wallet.ts`](server/src/wallet.ts), [`app/src/screens/watchlist.tsx`](app/src/screens/watchlist.tsx) |
 
 ## How CoinGecko API is used
@@ -112,6 +113,14 @@ After the wallet sends, Peek polls `getSignatureStatuses` until the transaction 
 ## Why it only makes sense on a phone
 
 The whole product is an overlay across other apps. Tokens show up in chats on your phone, and Peek lives on the edge of that screen. You check, decide and sign with the wallet in your hand, without leaving the conversation.
+
+None of this works on a desktop or as a web app:
+
+- **An edge panel over other apps.** Peek draws a handle and a panel on top of X, Telegram or WhatsApp, using Android's "display over other apps" permission and a native Kotlin foreground service ([`PeekEdgeService.kt`](app/modules/peek-edge/android/src/main/java/app/peek/edge/module/PeekEdgeService.kt), [`EdgePanelView.kt`](app/modules/peek-edge/android/src/main/java/app/peek/edge/module/EdgePanelView.kt)). A browser tab or a PWA can't sit on top of another app.
+- **A swipe from the screen edge.** You open the panel with an edge gesture ([`EdgeGesture.kt`](app/modules/peek-edge/android/src/main/java/app/peek/edge/module/EdgeGesture.kt)), one-handed, in the middle of a conversation. That's a phone habit, not a desktop one.
+- **The clipboard is the input.** Addresses arrive in mobile chats, and you copy and paste them into the panel. Peek never reads the screen and needs no accessibility service: it only sees what you paste.
+- **The wallet is on the phone.** Sign-in and buys go through Mobile Wallet Adapter to a wallet app on the same device: Seed Vault on Seeker, or Solflare, Phantom or Fake Wallet elsewhere. Keys never leave that wallet, and Peek never holds them.
+- **Seeker identity.** The Seeker Genesis Token badge and .skr names tie the panel to the Seeker you're holding.
 
 ## Architecture
 
