@@ -26,7 +26,8 @@ That is Peek's own release key, the one the Solana dApp Store submission is sign
 
 ## Mainnet buys from the test wallet
 
-None yet. Each real buy gets a row: date, token, amount, Solscan link.
+Each real buy gets a row: date, token, amount, Solscan link. Amounts are read from the confirmed transaction on mainnet, not typed from the app.
 
 | Date (UTC) | Token | Amount | Signature |
 |---|---|---|---|
+| 2026-12-15 00:09:32 | SKR (`SKRbvo6…ZhW3`) | 119.241002 SKR received; wallet SOL 0.119037 → 0.100354 (swap, 0.000017 fee, new SKR token account). Jupiter swap, slot 481603230, no error | [4Ygm8pNB…JvXnzb](https://solscan.io/tx/4Ygm8pNBmtFcHz1JJN4aqKQaPgYz41zF1BSMaRBRrb95Y23v3EhonpH6NEFYU5omrMYLbvVHM9p8cVwaxjJvXnzb) |
