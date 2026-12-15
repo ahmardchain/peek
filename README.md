@@ -266,6 +266,24 @@ Planned, not in this build:
 - **Peek Pro is coming 👀** A Pro subscription for power users, paid in SKR with your Seeker wallet, signed through Mobile Wallet Adapter like every other Peek transaction.
 - **dApp Store listing.** Publish Peek on the Solana dApp Store.
 
+## Safety
+
+Peek handles real money and runs next to other apps, so it is built to fail safe.
+
+**Your keys stay in your wallet.** Peek never sees a private key or seed phrase. Sign-in and every buy go through Mobile Wallet Adapter to your own wallet app (Seed Vault on Seeker, or Phantom, Solflare and others), and you approve each one there. Peek passes the transaction bytes to the wallet unchanged, and the wallet signs and sends them ([`components/seeker-wallet-provider.tsx`](app/components/seeker-wallet-provider.tsx)). Sign-in is only accepted after Peek verifies the wallet's Ed25519 signature on the device ([`app/src/wallet/session.ts`](app/src/wallet/session.ts)).
+
+**Buys are blocked before the wallet opens** when something looks wrong ([`app/src/buy/guardrails.ts`](app/src/buy/guardrails.ts)): a Copycat verdict, an amount over your per-trade cap ($5 by default, adjustable up to $50), price impact above 3%, liquidity under $10k or unknown, a quote older than 20 seconds, or a swap that fails in simulation. Each block says why. Slippage is yours to set, up to 5%.
+
+**Copycats are named, and the real token is one tap away.** If a token shares a name with a CoinGecko-listed token and is not listed itself, Peek calls it a Copycat, shows the real mint, and only offers "Check the real one" ([`app/src/verdict/verdict.ts`](app/src/verdict/verdict.ts)).
+
+**No fake numbers.** If CoinGecko, Jupiter or the RPC fails, Peek shows "Couldn't load" or says which data is missing. It never fills in a price, a verdict or a balance.
+
+**No screen reading.** Peek has no Accessibility service and takes no screenshots. It only sees what you paste or type into the panel.
+
+**The edge panel is yours to turn on and off.** It is off until you switch it on in Peek, and Android then asks you to allow "Display over other apps" in Settings ([`app/src/screens/use-edge.ts`](app/src/screens/use-edge.ts)). While it runs, a notification says "Peek is on the edge" and has a **Stop** button. The handle never takes keyboard focus from the app underneath, and Peek only draws its own panel ([`PeekEdgeService.kt`](app/modules/peek-edge/android/src/main/java/app/peek/edge/module/PeekEdgeService.kt)).
+
+**No API keys in the APK.** CoinGecko and Jupiter keys live only in the Peek API on Vercel. The app and the panel call that API, never CoinGecko or Jupiter directly, and the repo only has `.env.example` files with no real values.
+
 ## Privacy and terms
 
 [Privacy Policy](https://trypeek.site/privacy.html) and [Terms of Use](https://trypeek.site/terms.html) (source in [`site/`](site/)).
