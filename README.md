@@ -54,6 +54,14 @@ With a real wallet (Seed Vault, Phantom, Solflare) holding at least $2 of SOL, t
 
 ---
 
+## Screenshots
+
+Real screenshots from an Android phone (Samsung), with live data.
+
+| Portfolio over X | Copycat verdict | Real verdict | Token page |
+|---|---|---|---|
+| ![Peek panel over X showing portfolio, PnL, movers and watchlist](docs/screenshots/portfolio-over-x.png) | ![Peek flags a copycat $SKR and points to the real one](docs/screenshots/copycat-verdict.png) | ![Peek shows $JUP as Real with buy buttons](docs/screenshots/real-verdict.png) | ![Peek token page for SKR with reasons, same-name tokens and top pools](docs/screenshots/token-page.png) |
+
 ## Judging criteria, and how Peek meets them
 
 | Criterion | How Peek meets it | Where to look |
@@ -205,14 +213,6 @@ None of this works on a desktop or as a web app:
 | `VIBRATE` | Haptic tick when the panel opens |
 
 Peek has **no Accessibility service and never reads the screen**. It only sees what you paste or type into the panel.
-
-## Screenshots
-
-Real screenshots from an Android phone (Samsung), with live data.
-
-| Portfolio over X | Copycat verdict | Real verdict | Token page |
-|---|---|---|---|
-| ![Peek panel over X showing portfolio, PnL, movers and watchlist](docs/screenshots/portfolio-over-x.png) | ![Peek flags a copycat $SKR and points to the real one](docs/screenshots/copycat-verdict.png) | ![Peek shows $JUP as Real with buy buttons](docs/screenshots/real-verdict.png) | ![Peek token page for SKR with reasons, same-name tokens and top pools](docs/screenshots/token-page.png) |
 
 ## Setup
 
